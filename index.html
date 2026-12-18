@@ -730,7 +730,7 @@ function sheetHTML(o) {
     <div class="sh-meta"><span><b>${esc(o.stage)}</b></span><span>Best of ${bo} · ${n} winnende ${n === 1 ? 'set' : 'sets'}</span><span>Tafel: ______</span></div>
     <table class="sh-tab"><thead><tr><th style="width:38%">Speler</th>${cols}<th class="tot">Sets</th></tr></thead>
       <tbody><tr>${pl(o.a, o.aSub)}${cells}<td class="tot"></td></tr><tr>${pl(o.b, o.bSub)}${cells}<td class="tot"></td></tr></tbody></table>
-    <div class="sh-foot"><div>Winnaar:<span class="ln"></span></div><div>Handtekening scheidsrechter:<span class="ln"></span></div></div>
+    <div class="sh-foot"><div>Winnaar:<span class="ln"></span></div></div>
   </div>`;
 }
 function pagesHTML(sheets) {
