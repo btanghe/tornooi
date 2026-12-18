@@ -131,6 +131,21 @@ input.sc::-webkit-outer-spin-button,input.sc::-webkit-inner-spin-button{-webkit-
 .kp.tbd .nm,.kp.bye .nm{color:#9aa6b2;font-style:italic;font-size:13px}
 .kp .sv{font-weight:800;min-width:24px;text-align:center}
 .km.bad input{border-color:var(--red);background:var(--red-soft)}
+.bblock+.bblock{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
+.btitle{margin:0 0 10px;font-size:13px;font-weight:800;color:var(--navy)}
+.km.dead{visibility:hidden;min-height:84px}
+.rank{margin-top:16px}
+.rk-t{border-collapse:collapse;width:100%;max-width:420px}
+.rk-t td{padding:5px 8px;border-bottom:1px solid #eef1f4;font-size:14px}
+.rk-t td.rk{width:40px;font-weight:800;text-align:right;color:var(--navy)}
+.rk-t tr:nth-child(1) td.rk{color:#b8860b}.rk-t tr:nth-child(2) td.rk{color:#7d8792}.rk-t tr:nth-child(3) td.rk{color:#a0622f}
+.rk-t small{color:var(--muted);font-weight:600;font-size:11px}
+.rank-p{margin-top:6mm;break-inside:avoid}
+.rank-p h2{font-size:12pt;margin:0 0 2mm}
+.rank-p .rk-t td{font-size:9.5pt;padding:1mm 2mm;border-bottom:1px solid #999}
+.pk .bblock{break-inside:avoid;page-break-inside:avoid}
+.pk .bblock+.bblock{margin-top:5mm;padding-top:3mm;border-top:1px dashed #999}
+.pk .btitle{color:#000;font-size:11pt}
 .third-wrap{margin-top:18px;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
 .third-wrap .km{width:240px}
 .podium{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px}
@@ -269,7 +284,7 @@ const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); 
 const ROOT_KEYS = new Set(['name', 'date', 'perPage', 'perPageV', 'methodV', 'reeksen', 'cur']);
 function defaultReeks(n) {
   return { rname: 'Reeks ' + n, numPlayers: 8, numPoules: 2, bestOfPoule: 5, bestOfKO: 5,
-    method: 'block', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true };
+    method: 'block', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true, koMode: 'single' };
 }
 function defaultRoot() { return { name: 'Tafeltennistornooi', date: todayISO(), perPage: 4, perPageV: 2, methodV: 2, reeksen: [defaultReeks(1)], cur: 0 }; }
 function fromSaved(o) {
@@ -511,14 +526,27 @@ function qualifiers() {
   return seeds;
 }
 // De eindtabel wordt automatisch opnieuw opgebouwd uit de huidige poulestand.
-// Uitslagen van wedstrijden die nog met dezelfde twee spelers in dezelfde ronde staan, blijven behouden.
+// Uitslagen van wedstrijden die nog met dezelfde twee spelers op dezelfde plaats staan, blijven behouden.
+// Opbouw: ko.brackets[0] is de hoofdtabel (plaats 1–2). Een verliezerstabel speelt om lagere plaatsen:
+//  - 'single': alleen (optioneel) de wedstrijd om de 3e plaats
+//  - 'full'  : voor elke ronde een tabel met de verliezers, zodat iedereen een eindplaats krijgt
+// Spelers in een wedstrijd: id = speler, '' = lege plaats (vrij), null = nog onbekend.
+function makeBracket(start, size, parent) {
+  const rounds = [];
+  for (let n = size / 2; n >= 1; n /= 2) rounds.push(Array.from({ length: n }, () => ({ a: null, b: null, sa: null, sb: null })));
+  return { start, size, parent, rounds };
+}
+const bKey = (br, r) => `${br.start}:${br.size}:${r}`;
 function autoKO() {
   if (!state.poules) { state.ko = null; return; }
   const carry = {}, old = state.ko;
   if (old) {
     const keep = (m, k) => { if (m && m.a && m.b && (m.sa != null || m.sb != null)) carry[k + '|' + [m.a, m.b].sort().join()] = { a: m.a, sa: m.sa, sb: m.sb }; };
-    old.rounds.forEach((rd, r) => rd.forEach(m => keep(m, r)));
-    keep(old.third, 't');
+    if (old.brackets) old.brackets.forEach(br => br.rounds.forEach((rd, r) => rd.forEach(m => keep(m, bKey(br, r)))));
+    else if (old.rounds) { // oudere versie
+      old.rounds.forEach((rd, r) => rd.forEach(m => keep(m, `1:${old.size}:${r}`)));
+      keep(old.third, '3:2:0');
+    }
   }
   const seeds = qualifiers(), q = seeds.length;
   if (q < 2) { state.ko = null; return; }
@@ -543,40 +571,88 @@ function autoKO() {
   }
   const origin = {}, pidx = {};
   seeds.forEach(s => { origin[s.id] = state.poules[s.poule].letter + s.rank; pidx[s.id] = s.poule; });
-  const rounds = [];
-  const r0 = [];
-  for (let i = 0; i < size / 2; i++) r0.push({ a: slots[2 * i]?.id || null, b: slots[2 * i + 1]?.id || null, sa: null, sb: null });
-  rounds.push(r0);
-  for (let n = size / 4; n >= 1; n /= 2) rounds.push(Array.from({ length: n }, () => ({ a: null, b: null, sa: null, sb: null })));
-  const third = state.third && q >= 4 && rounds.length >= 2 ? { a: null, b: null, sa: null, sb: null } : null;
-  let no = 1;
-  rounds.forEach((rd, r) => { if (r === rounds.length - 1) return; rd.forEach(m => { m.no = (r === 0 && (!m.a || !m.b)) ? null : no++; }); });
-  if (third) third.no = no++;
-  rounds[rounds.length - 1][0].no = no++;
-  state.ko = { size, q, rounds, third, origin, pidx };
+  const mode = state.koMode === 'full' ? 'full' : 'single';
+  const main = makeBracket(1, size, null); main.lvl = 0;
+  main.rounds[0].forEach((m, i) => { m.a = slots[2 * i]?.id || ''; m.b = slots[2 * i + 1]?.id || ''; });
+  const brackets = [main];
+  const spawn = bi => {
+    const br = brackets[bi];
+    br.rounds.forEach((rd, r) => {
+      if (r === br.rounds.length - 1) return; // verliezer van de finale = plaats start+1
+      const n = rd.length;
+      const want = mode === 'full' || (bi === 0 && state.third && q >= 4 && r === br.rounds.length - 2);
+      if (!want) return;
+      const nb = makeBracket(br.start + n, n, { b: bi, r }); nb.lvl = br.lvl + r + 1;
+      brackets.push(nb);
+      if (mode === 'full') spawn(brackets.length - 1);
+    });
+  };
+  spawn(0);
+  state.ko = { size, q, mode, brackets, origin, pidx };
+  resolveKO(null);
+  // nummering in speelvolgorde: eerst de vroegste rondes, finale als laatste
+  const list = [];
+  brackets.forEach((br, bi) => br.rounds.forEach((rd, r) => rd.forEach((m, i) => {
+    m.no = null;
+    if (m.a !== '' && m.b !== '') list.push({ m, lvl: br.lvl + r, start: br.start, bi, i });
+  })));
+  list.sort((x, y) => (x.lvl - y.lvl) || (y.start - x.start) || (x.bi - y.bi) || (x.i - y.i));
+  list.forEach((o, k) => o.m.no = k + 1);
   resolveKO(carry);
 }
 const playerReady = id => { const ko = state.ko, pi = ko && ko.pidx ? ko.pidx[id] : null; return pi == null || pouleDone(state.poules[pi]); };
 const playable = m => !!(m.a && m.b && playerReady(m.a) && playerReady(m.b));
-function koWinner(m, r) {
-  if (r === 0) { if (m.a && !m.b) return m.a; if (m.b && !m.a) return m.b; }
-  return winnerOf(m, state.bestOfKO);
+function outcome(m) { // [winnaar, verliezer]
+  if (m.a === '') return [m.b, ''];
+  if (m.b === '') return [m.a, ''];
+  if (m.a && m.b) { const w = winnerOf(m, state.bestOfKO); if (w) return [w, w === m.a ? m.b : m.a]; }
+  return [null, null];
 }
-function koLoser(m) { const w = winnerOf(m, state.bestOfKO); return w ? (w === m.a ? m.b : m.a) : null; }
 function setPlayers(m, a, b) { if (m.a !== a || m.b !== b) { m.a = a; m.b = b; m.sa = null; m.sb = null; } }
 function resolveKO(carry) {
   const ko = state.ko; if (!ko) return;
-  const put = (m, k) => {
-    if (!carry || !m.a || !m.b) return;
-    const c = carry[k + '|' + [m.a, m.b].sort().join()];
-    if (c) { const same = c.a === m.a; m.sa = same ? c.sa : c.sb; m.sb = same ? c.sb : c.sa; }
-  };
-  ko.rounds[0].forEach(m => put(m, 0));
-  for (let r = 1; r < ko.rounds.length; r++)
-    ko.rounds[r].forEach((m, i) => { setPlayers(m, koWinner(ko.rounds[r - 1][2 * i], r - 1), koWinner(ko.rounds[r - 1][2 * i + 1], r - 1)); put(m, r); });
-  if (ko.third) { const sf = ko.rounds[ko.rounds.length - 2]; setPlayers(ko.third, koLoser(sf[0]), koLoser(sf[1])); put(ko.third, 't'); }
+  ko.brackets.forEach(br => {
+    const put = (m, r) => {
+      if (!carry || !m.a || !m.b) return;
+      const c = carry[bKey(br, r) + '|' + [m.a, m.b].sort().join()];
+      if (c) { const same = c.a === m.a; m.sa = same ? c.sa : c.sb; m.sb = same ? c.sb : c.sa; }
+    };
+    if (br.parent) {
+      const src = ko.brackets[br.parent.b].rounds[br.parent.r];
+      br.rounds[0].forEach((m, i) => setPlayers(m, outcome(src[2 * i])[1], outcome(src[2 * i + 1])[1]));
+    }
+    br.rounds[0].forEach(m => put(m, 0));
+    for (let r = 1; r < br.rounds.length; r++)
+      br.rounds[r].forEach((m, i) => { setPlayers(m, outcome(br.rounds[r - 1][2 * i])[0], outcome(br.rounds[r - 1][2 * i + 1])[0]); put(m, r); });
+  });
 }
-const koHasResults = () => state.ko && [...state.ko.rounds.flat(), ...(state.ko.third ? [state.ko.third] : [])].some(m => m.sa != null || m.sb != null);
+// eindplaatsen die al vastliggen: { plaats: id }
+function koPlaces() {
+  const ko = state.ko, pl = {}; if (!ko) return pl;
+  ko.brackets.forEach(br => {
+    const [w, l] = outcome(br.rounds[br.rounds.length - 1][0]);
+    if (w) pl[br.start] = w;
+    if (l) pl[br.start + 1] = l;
+  });
+  return pl;
+}
+const koAllMatches = () => state.ko ? state.ko.brackets.flatMap(br => br.rounds.flat()) : [];
+const koHasResults = () => koAllMatches().some(m => m.sa != null || m.sb != null);
+const realMatch = m => m.a !== '' && m.b !== '';
+const bracketVisible = br => br.rounds.some(rd => rd.some(realMatch));
+function bracketTitle(br) {
+  const ko = state.ko;
+  if (!br.parent) return ko.mode === 'full' ? 'Hoofdtabel · plaats 1–2' : '';
+  if (br.size === 2 && br.start === 3) return 'Wedstrijd om de 3e plaats';
+  return br.size === 2 ? `Om plaats ${br.start}–${br.start + 1}` : `Plaatsen ${br.start}–${br.start + br.size - 1}`;
+}
+function roundLabel(br, r) {
+  const n = br.rounds[r].length;
+  if (!br.parent) return roundName(n);
+  if (n === 1) return br.size === 2 ? '' : `Om plaats ${br.start}–${br.start + 1}`;
+  return `Ronde ${r + 1}`;
+}
+const stageOf = (br, r) => [bracketTitle(br) || (br.parent ? '' : 'Eindtabel'), roundLabel(br, r)].filter(Boolean).join(' · ') || 'Eindtabel';
 
 /* ================= Weergave ================= */
 function renderTabs() {
@@ -587,7 +663,7 @@ function renderTabs() {
   const status = r => {
     if (!r.poules || !r.poules.some(p => p.matches.some(m => m.sa != null || m.sb != null))) return 'instellen';
     const pd = r.poules.every(p => p.matches.every(m => decided(m, r.bestOfPoule)));
-    if (r.ko) { const f = r.ko.rounds[r.ko.rounds.length - 1][0]; if (decided(f, r.bestOfKO)) return 'afgelopen'; }
+    if (r.ko && r.ko.brackets) { const ms = r.ko.brackets.map(b => b.rounds[b.rounds.length - 1][0]); if (ms.every(f => f.a === '' || f.b === '' || decided(f, r.bestOfKO))) return 'afgelopen'; }
     return pd ? 'eindtabel' : 'poules';
   };
   $('#reeksbar').innerHTML = `<div class="rb-in"><span class="rb-l">Reeksen</span>${root.reeksen.map((r, i) =>
@@ -719,10 +795,16 @@ function koSetupCard() {
   const same = ps.every(p => advOf(p) === advOf(ps[0]));
   return `<section class="card ko-setup" style="margin-top:16px;margin-bottom:0">
     <h2>Instellingen eindtabel</h2>
+    <label style="margin-bottom:12px">Soort eindtabel<select data-f="koMode">
+      <option value="single" ${state.koMode !== 'full' ? 'selected' : ''}>Rechtstreekse uitschakeling: alleen de winnaars spelen verder</option>
+      <option value="full" ${state.koMode === 'full' ? 'selected' : ''}>Volledige rangschikking: iedereen speelt voor een eindplaats</option>
+    </select></label>
     <div class="row">
       <label style="flex:none;width:170px">Door in elke poule<input type="number" min="1" max="${maxSize}" data-f="advance" value="${same ? advOf(ps[0]) : ''}" placeholder="verschilt"></label>
-      <label class="chk"><input type="checkbox" data-f="third" ${state.third ? 'checked' : ''}> Wedstrijd om de 3e plaats</label>
+      <button class="btn" data-act="alladv" style="align-self:flex-end">Iedereen door</button>
+      ${state.koMode === 'full' ? '' : `<label class="chk"><input type="checkbox" data-f="third" ${state.third ? 'checked' : ''}> Wedstrijd om de 3e plaats</label>`}
     </div>
+    ${state.koMode === 'full' ? '<p class="hint">Wie verliest, speelt verder in een tabel voor de lagere plaatsen: verliezers van de kwartfinale spelen om plaats 5–8, van de halve finale om plaats 3–4, enzovoort. Zo heeft iedereen op het einde een plaats.</p>' : ''}
     <p class="hint">Per poule aanpassen kan bovenaan elke poule${same ? '' : ` (nu: ${ps.map(p => p.letter + ' ' + advOf(p)).join(' · ')})`}.</p>
     <p class="hint">${q} spelers door → tabel van ${size}${size > q ? ` met ${size - q} ${size - q === 1 ? 'vrijloting' : 'vrijlotingen'} voor de best geplaatsten` : ''}. Poulewinnaars treffen elkaar zo laat mogelijk, spelers uit dezelfde poule niet in de eerste ronde.</p>
     <p class="hint" style="margin-bottom:0">De eindtabel wordt automatisch bijgewerkt bij elke uitslag of wijziging hierboven.</p>
@@ -741,9 +823,8 @@ function renderOverview() {
     </div>` : '';
     right = `${pod}
     ${state.poules.every(pouleDone) ? '' : '<p class="warn" style="margin:0 0 12px">Voorlopige eindtabel volgens de huidige poulestand. Namen in grijs kunnen nog wijzigen. Een wedstrijd kan je invullen zodra de poules van beide spelers afgewerkt zijn.</p>'}
-    <div class="bracket-wrap">${bracketHTML(false)}
-      ${ko.third ? `<div class="third-wrap"><div><h3 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Wedstrijd om de 3e plaats</h3>${koCard(ko.third, 0, 0, { third: true })}</div></div>` : ''}
-    </div>
+    <div class="bracket-wrap">${bracketsHTML(false)}</div>
+    ${ko.mode === 'full' ? rankingHTML(false) : ''}
     <p class="hint">De winnaar schuift automatisch door. Wijzig je later een uitslag, dan wordt de volgende wedstrijd van die speler leeggemaakt.</p>
     ${koSetupCard()}`;
   } else {
@@ -764,7 +845,7 @@ function renderOverview() {
       <div class="legend"><span><i></i>Gaat door naar de eindtabel</span><span>Gelijke punten: onderling resultaat, dan setsaldo</span></div>
     </div>
     <div class="ov-right" data-keep="ovr">
-      <div class="col-h"><div><h2>Eindtabel</h2><span class="muted">${ko ? `rechtstreekse uitschakeling · best of ${state.bestOfKO}${state.poules.every(pouleDone) ? '' : ' · voorlopig'}` : 'nog geen spelers door'}</span></div>
+      <div class="col-h"><div><h2>Eindtabel</h2><span class="muted">${ko ? `${ko.mode === 'full' ? 'volledige rangschikking' : 'rechtstreekse uitschakeling'} · best of ${state.bestOfKO}${state.poules.every(pouleDone) ? '' : ' · voorlopig'}` : 'nog geen spelers door'}</span></div>
         ${ko ? `<div class="tb-btns"><button class="btn small" data-act="printksheets">Blaadjes: klaar om te spelen</button><button class="btn small" data-act="printko">Tabel afdrukken</button></div>` : ''}</div>
       ${right}
     </div>
@@ -800,42 +881,57 @@ function renderPoule(p, pi, adv) {
 }
 
 /* ---------- Eindtabel ---------- */
-function koCard(m, r, i, opts = {}) {
-  const ko = state.ko, bo = state.bestOfKO, n = need(bo), stat = opts.static;
-  const isThird = opts.third;
-  const w = isThird ? winnerOf(m, bo) : koWinner(m, r);
-  const both = m.a && m.b, bye = !isThird && r === 0 && !both;
-  const ref = isThird ? 't:0:0' : `k:${r}:${i}`;
+function koCard(bi, r, i, opts = {}) {
+  const ko = state.ko, br = ko.brackets[bi], m = br.rounds[r][i], bo = state.bestOfKO, n = need(bo), stat = opts.static;
+  if (m.a === '' && m.b === '') return `<div class="km dead"></div>`;
+  const [w] = outcome(m);
+  const both = m.a && m.b, bye = m.a === '' || m.b === '';
+  const ref = `k:${bi}:${r}:${i}`;
   const ph = side => {
-    if (isThird) { const sf = ko.rounds[ko.rounds.length - 2]; return 'Verliezer #' + (sf[side === 'a' ? 0 : 1].no ?? ''); }
-    if (r === 0) return 'vrij';
-    const src = ko.rounds[r - 1][2 * i + (side === 'a' ? 0 : 1)];
-    return src.no ? 'Winnaar #' + src.no : 'Nog onbekend';
+    if (m[side] === '') return 'vrij';
+    const k = side === 'a' ? 0 : 1;
+    if (r > 0) { const src = br.rounds[r - 1][2 * i + k]; return src.no ? 'Winnaar #' + src.no : 'Nog onbekend'; }
+    if (br.parent) { const src = ko.brackets[br.parent.b].rounds[br.parent.r][2 * i + k]; return src.no ? 'Verliezer #' + src.no : 'Nog onbekend'; }
+    return 'Nog onbekend';
   };
   const slot = side => {
     const id = m[side], sv = side === 'a' ? m.sa : m.sb;
-    if (!id) return `<div class="kp ${r === 0 && !isThird ? 'bye' : 'tbd'}"><span class="nm">${ph(side)}</span></div>`;
+    if (!id) return `<div class="kp ${id === '' ? 'bye' : 'tbd'}"><span class="nm">${ph(side)}</span></div>`;
     const o = ko.origin[id] ? `<small>${ko.origin[id]}</small>` : '';
     const inp = both && playable(m) ? (stat ? `<span class="sv">${sv ?? ''}</span>` : `<input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="${ref}:${side}" value="${sv ?? ''}">`) : '';
-    return `<div class="kp ${w === id && both ? 'win' : ''} ${w && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}"><span class="nm">${esc(pname(id))}${o}</span>${inp}</div>`;
+    return `<div class="kp ${w === id && both ? 'win' : ''} ${w && both && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}"><span class="nm">${esc(pname(id))}${o}</span>${inp}</div>`;
   };
   const bad = both && invalid(m, bo);
-  const label = bye ? 'Vrijloting' : (m.no ? '#' + m.no : '');
+  const fin = r === br.rounds.length - 1;
+  const tag = fin && br.parent ? `plaats ${br.start}–${br.start + 1}` : fin && !br.parent ? 'finale' : '';
   return `<div class="km ${w && both ? 'done' : ''} ${bye ? 'byem' : ''} ${bad ? 'bad' : ''}" ${bad ? `title="Ongeldige uitslag: de winnaar moet ${n} sets hebben"` : ''}>
-    <div class="km-h"><span>${label}</span><span>${isThird ? '3e plaats' : ''}</span></div>${slot('a')}${slot('b')}</div>`;
+    <div class="km-h"><span>${bye ? 'Vrijloting' : (m.no ? '#' + m.no : '')}</span><span>${tag}</span></div>${slot('a')}${slot('b')}</div>`;
 }
-function bracketHTML(stat) {
+function bracketHTML(bi, stat) {
+  const br = state.ko.brackets[bi];
+  return `<div class="bracket">${br.rounds.map((rd, r) => `<div class="round"><h3>${roundLabel(br, r) || '&nbsp;'}</h3><div class="slots">${rd.map((m, i) => koCard(bi, r, i, { static: stat })).join('')}</div></div>`).join('')}</div>`;
+}
+function bracketsHTML(stat) {
   const ko = state.ko;
-  return `<div class="bracket">${ko.rounds.map((rd, r) => `<div class="round"><h3>${roundName(rd.length)}</h3><div class="slots">${rd.map((m, i) => koCard(m, r, i, { static: stat })).join('')}</div></div>`).join('')}</div>`;
+  const order = ko.brackets.map((br, bi) => bi).sort((x, y) => ko.brackets[x].start - ko.brackets[y].start);
+  return order.map(bi => {
+    const br = ko.brackets[bi];
+    if (!bracketVisible(br)) return '';
+    return `<div class="bblock">${bracketTitle(br) ? `<h4 class="btitle">${bracketTitle(br)}</h4>` : ''}${bracketHTML(bi, stat)}</div>`;
+  }).join('');
 }
 function podium() {
-  const ko = state.ko, bo = state.bestOfKO, fin = ko.rounds[ko.rounds.length - 1][0];
-  const ch = winnerOf(fin, bo); if (!ch) return null;
-  const sec = ch === fin.a ? fin.b : fin.a;
-  let thirds = [];
-  if (ko.third) { const t = winnerOf(ko.third, bo); if (t) thirds = [t]; }
-  else if (ko.rounds.length >= 2) thirds = ko.rounds[ko.rounds.length - 2].map(koLoser).filter(Boolean);
-  return { ch, sec, thirds };
+  const ko = state.ko, pl = koPlaces();
+  if (!pl[1]) return null;
+  let thirds = pl[3] ? [pl[3]] : [];
+  const hasThird = ko.brackets.some(br => br.start === 3);
+  if (!hasThird && ko.brackets[0].rounds.length >= 2) thirds = ko.brackets[0].rounds[ko.brackets[0].rounds.length - 2].map(m => outcome(m)[1]).filter(Boolean);
+  return { ch: pl[1], sec: pl[2], thirds };
+}
+function rankingHTML(stat) {
+  const ko = state.ko, pl = koPlaces();
+  const rows = Array.from({ length: ko.q }, (_, k) => k + 1).map(p => `<tr class="${pl[p] ? '' : 'open'}"><td class="rk">${p}</td><td>${pl[p] ? esc(pname(pl[p])) + (ko.origin[pl[p]] ? ` <small>${ko.origin[pl[p]]}</small>` : '') : '<span class="muted">nog te spelen</span>'}</td></tr>`).join('');
+  return `<div class="${stat ? 'rank-p' : 'card rank'}"><h2>Eindrangschikking</h2><table class="rk-t">${rows}</table></div>`;
 }
 
 /* ================= Afdrukken ================= */
@@ -926,9 +1022,9 @@ function printPouleOverview(arg) {
 }
 function printKOSheets() {
   const ko = state.ko, bo = state.bestOfKO, sheets = [];
-  const add = (m, stage) => { if (playable(m) && !decided(m, bo)) sheets.push(sheetHTML({ bo, nr: '#' + m.no, stage, a: pname(m.a), b: pname(m.b), aSub: [ko.origin[m.a], subOf(m.a)].filter(Boolean).join(' · '), bSub: [ko.origin[m.b], subOf(m.b)].filter(Boolean).join(' · ') })); };
-  ko.rounds.forEach(rd => rd.forEach(m => add(m, roundName(rd.length))));
-  if (ko.third) add(ko.third, 'Wedstrijd om de 3e plaats');
+  const list = [];
+  ko.brackets.forEach(br => br.rounds.forEach((rd, r) => rd.forEach(m => { if (playable(m) && !decided(m, bo)) list.push({ m, stage: stageOf(br, r) }); })));
+  list.sort((x, y) => x.m.no - y.m.no).forEach(({ m, stage }) => sheets.push(sheetHTML({ bo, nr: '#' + m.no, stage, a: pname(m.a), b: pname(m.b), aSub: [ko.origin[m.a], subOf(m.a)].filter(Boolean).join(' · '), bSub: [ko.origin[m.b], subOf(m.b)].filter(Boolean).join(' · ') })));
   if (!sheets.length) { alert('Er zijn op dit moment geen wedstrijden waarvan beide spelers gekend zijn en die nog gespeeld moeten worden.'); return; }
   doPrint(pagesHTML(sheets));
 }
@@ -937,10 +1033,21 @@ function printBlank() {
   doPrint(pagesHTML(Array.from({ length: per }, () => sheetHTML({ bo, nr: '', stage: '______________________', a: '', b: '' }))));
 }
 function printKO() {
-  const ko = state.ko, rounds = ko.rounds.length, first = ko.rounds[0].length;
-  const z = Math.min(1, 1000 / (rounds * 205), 640 / (first * 66 + 40));
-  const third = ko.third ? `<div style="margin-top:14px"><b style="font-size:10pt">Wedstrijd om de 3e plaats</b><div style="width:185px;margin-top:4px">${koCard(ko.third, 0, 0, { third: true, static: true })}</div></div>` : '';
-  doPrint(`<div class="pk"><h1>${esc(fullTitle())}</h1><div class="sub">${fmtDate(state.date)} · eindtabel · best of ${state.bestOfKO}</div><div style="zoom:${z.toFixed(3)}">${bracketHTML(true)}${third}</div></div>`, true);
+  const ko = state.ko;
+  const html = `<div class="pk"><h1>${esc(fullTitle())}</h1><div class="sub">${fmtDate(state.date)} · ${ko.mode === 'full' ? 'volledige rangschikking' : 'eindtabel'} · best of ${state.bestOfKO}</div>${bracketsHTML(true)}${ko.mode === 'full' ? rankingHTML(true) : ''}</div>`;
+  // elke tabel opmeten en verkleinen tot ze op één liggend A4 past (277 × 190 mm)
+  const tmp = document.createElement('div');
+  tmp.style.cssText = 'position:absolute;left:-99999px;top:0;width:277mm;visibility:hidden';
+  tmp.innerHTML = html; document.body.appendChild(tmp);
+  const mm = tmp.offsetWidth / 277, W = 277 * mm, H = 186 * mm;
+  const head = tmp.querySelector('h1').offsetHeight + tmp.querySelector('.sub').offsetHeight + 20;
+  tmp.querySelectorAll('.bblock').forEach((b, i) => {
+    const r = b.getBoundingClientRect(), bw = b.querySelector('.bracket').scrollWidth;
+    const z = Math.min(1, W / bw, (H - (i === 0 ? head : 0)) / r.height);
+    if (z < 1) b.style.zoom = z.toFixed(3);
+  });
+  const out = tmp.innerHTML; tmp.remove();
+  doPrint(out, true);
 }
 
 /* ================= Gebeurtenissen ================= */
@@ -967,7 +1074,7 @@ document.addEventListener('change', e => {
     if (f === 'advance' && state.poules) { v = clamp(v, 1, Math.max(...state.poules.map(p => p.ids.length))); state.poules.forEach(p => p.advance = Math.min(v, p.ids.length)); }
     state[f] = v;
     if (f === 'bestOfKO') resolveKO();
-    if (['advance', 'third', 'bestOfPoule'].includes(f)) autoKO();
+    if (['advance', 'third', 'bestOfPoule', 'koMode'].includes(f)) autoKO();
     syncPlayers();
     if (['numPlayers', 'numPoules', 'method'].includes(f)) autoPoules();
     save(); requestRender();
@@ -979,10 +1086,10 @@ document.addEventListener('change', e => {
     const p = state.poules[+el.dataset.padv]; p.advance = clamp(parseInt(el.value, 10) || 0, 0, p.ids.length);
     autoKO(); save(); requestRender();
   } else if (el.dataset.ref) {
-    const [k, a, b, side] = el.dataset.ref.split(':');
+    const parts = el.dataset.ref.split(':'), k = parts[0], side = parts[parts.length - 1];
     const raw = el.value.trim();
     const v = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
-    const m = k === 'p' ? state.poules[+a].matches[+b] : k === 't' ? state.ko.third : state.ko.rounds[+a][+b];
+    const m = k === 'p' ? state.poules[+parts[1]].matches[+parts[2]] : state.ko.brackets[+parts[1]].rounds[+parts[2]][+parts[3]];
     m[side === 'a' ? 'sa' : 'sb'] = v;
     if (k !== 'p') resolveKO(); else autoKO();
     save(); requestRender();
@@ -1030,10 +1137,15 @@ document.addEventListener('click', e => {
       save(); render(); break;
     }
     case 'makepoules': makePoules(); break;
+    case 'alladv':
+      if (!state.poules) return;
+      state.poules.forEach(p => p.advance = p.ids.length);
+      state.advance = Math.max(...state.poules.map(p => p.ids.length));
+      autoKO(); save(); render(); break;
     case 'reeks': root.cur = +arg; ui.paste = false; save(); render(); window.scrollTo(0, 0); break;
     case 'addreeks': {
       const cur = state, r = defaultReeks(root.reeksen.length + 1);
-      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third;
+      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third; r.koMode = cur.koMode;
       root.reeksen.push(r); root.cur = root.reeksen.length - 1; syncPlayers(); autoPoules(); save(); render();
       setTimeout(() => { const el = $('[data-f=rname]'); if (el) { el.focus(); el.select(); } }, 0);
       break;
