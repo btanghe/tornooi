@@ -81,6 +81,17 @@ textarea{width:100%;min-height:150px;resize:vertical}
 .poules{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:18px}
 .poule{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .poule-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--soft)}
+.tgl{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:14px;width:24px;height:24px;border-radius:6px;margin-right:4px;padding:0;line-height:1}
+.tgl:hover{background:#e6ebf0;color:var(--ink)}
+.poule.collapsed .poule-h{border-bottom:0}
+.mhidden{padding:10px 16px;font-size:13px;color:var(--muted)}
+.lnk{border:0;background:transparent;color:var(--accent);font-weight:600;cursor:pointer;padding:0;font-size:13px}
+.lnk:hover{text-decoration:underline}
+.ov.noko{grid-template-columns:1fr}
+.poules{align-items:start}
+.poule-h{flex-wrap:wrap;gap:6px}
+.poule-h h3{white-space:nowrap}
+.ov.noko .poules{grid-template-columns:repeat(auto-fill,minmax(480px,1fr))}
 .poule-h .tag{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--navy);color:#fff;font-weight:800;margin-right:10px}
 .poule-h .ttl{display:flex;align-items:center}
 .advsel{flex-direction:row;align-items:center;gap:6px;font-size:13px;margin-right:6px}
@@ -1122,20 +1133,25 @@ function renderOverview() {
       <button class="btn" data-act="printblank">Lege blaadjes</button>
     </div>
   </div>
-  <div class="ov">
+  <div class="ov ${view().hideKO ? 'noko' : ''}">
     <div class="ov-left">
       <div class="col-h"><div><h2>Poules</h2><span class="muted">best of ${bo} · winst 2 ptn, verlies 1 pt</span></div>
-        <div class="tb-btns"><button class="btn small" data-act="printpsheets" data-arg="open">Blaadjes: nog te spelen</button><button class="btn small" data-act="printpsheets" data-arg="all">Alle blaadjes</button><button class="btn small" data-act="printpov" data-arg="all">Overzichten</button></div></div>
+        <div class="tb-btns">
+          <button class="btn small ghost" data-act="allcol">${ps.every(p => view().col[p.letter]) ? 'Alle poules openklappen' : 'Alle poules dichtklappen'}</button>
+          <button class="btn small ghost" data-act="allhm">${ps.every(p => view().hm[p.letter]) ? 'Alle wedstrijden tonen' : 'Alle wedstrijden verbergen'}</button>
+          ${view().hideKO ? '<button class="btn small" data-act="toggleko">Eindtabel tonen</button>' : ''}
+          <button class="btn small" data-act="printpsheets" data-arg="open">Blaadjes: nog te spelen</button><button class="btn small" data-act="printpsheets" data-arg="all">Alle blaadjes</button><button class="btn small" data-act="printpov" data-arg="all">Overzichten</button></div></div>
       <div class="poules">${ps.map((p, pi) => renderPoule(p, pi, advOf(p))).join('')}</div>
       <div class="legend"><span><i></i>Gaat door naar de eindtabel</span><span>Gelijke punten: onderling resultaat, dan setsaldo</span></div>
     </div>
-    <div class="ov-right" data-keep="ovr">
-      <div class="col-h"><div><h2>Eindtabel</h2><span class="muted">${ko ? `${ko.mode === 'swiss' ? 'Zwitsers systeem' : ko.mode === 'king' ? 'King of the court' : ko.mode === 'full' ? 'knock-out met plaatsingswedstrijden' : 'rechtstreekse uitschakeling'} · best of ${state.bestOfKO}${state.poules.every(pouleDone) ? '' : ' · voorlopig'}` : 'nog geen spelers door'}</span></div>
-        ${ko ? `<div class="tb-btns"><button class="btn small" data-act="printksheets">Blaadjes: klaar om te spelen</button><button class="btn small" data-act="printko">Tabel afdrukken</button></div>` : ''}</div>
+    ${view().hideKO ? '' : `<div class="ov-right" data-keep="ovr">
+      <div class="col-h"><div><h2><button class="tgl" data-act="toggleko" title="Eindtabel verbergen">▾</button>Eindtabel</h2><span class="muted">${ko ? `${ko.mode === 'swiss' ? 'Zwitsers systeem' : ko.mode === 'king' ? 'King of the court' : ko.mode === 'full' ? 'knock-out met plaatsingswedstrijden' : 'rechtstreekse uitschakeling'} · best of ${state.bestOfKO}${state.poules.every(pouleDone) ? '' : ' · voorlopig'}` : 'nog geen spelers door'}</span></div>
+        <div class="tb-btns"><button class="btn small ghost" data-act="toggleko">Verbergen</button>${ko ? `<button class="btn small" data-act="printksheets">Blaadjes: klaar om te spelen</button><button class="btn small" data-act="printko">Tabel afdrukken</button>` : ''}</div></div>
       ${right}
-    </div>
+    </div>`}
   </div>`;
 }
+const view = () => { if (!state.view) state.view = { hideKO: false, col: {}, hm: {} }; return state.view; };
 function renderPoule(p, pi, adv) {
   const bo = state.bestOfPoule, n = need(bo), st = standings(p);
   const nd = p.matches.filter(m => decided(m, bo)).length;
@@ -1157,11 +1173,12 @@ function renderPoule(p, pi, adv) {
       ${uSel}
     </div>`;
   }).join('');
-  return `<div class="poule">
-    <div class="poule-h"><div class="ttl"><span class="tag">${p.letter}</span><h3>Poule ${p.letter}</h3>${nd === p.matches.length ? '<span class="done-badge">Afgewerkt</span>' : `<span class="muted" style="margin-left:8px">${nd}/${p.matches.length}</span>`}</div>
-      <div style="display:flex;align-items:center"><label class="advsel" title="Aantal spelers van deze poule dat doorgaat naar de eindtabel">Door <select data-padv="${pi}">${Array.from({ length: p.ids.length + 1 }, (_, k) => `<option value="${k}" ${k === adv ? 'selected' : ''}>${k}</option>`).join('')}</select></label><button class="btn small ghost" data-act="printpsheets" data-arg="${pi}">Blaadjes</button><button class="btn small ghost" data-act="printpov" data-arg="${pi}">Overzicht</button></div></div>
-    <table class="st"><thead><tr><th>#</th><th class="nm">Speler</th><th title="Gespeeld">G</th><th title="Gewonnen">W</th><th title="Verloren">V</th><th>Sets</th><th title="Setsaldo">+/–</th><th title="Punten">Ptn</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="mlist">${ms}</div>
+  const v = view(), col = !!v.col[p.letter], hm = !!v.hm[p.letter];
+  return `<div class="poule ${col ? 'collapsed' : ''}">
+    <div class="poule-h"><div class="ttl"><button class="tgl" data-act="pcol" data-arg="${p.letter}" title="${col ? 'Poule openklappen' : 'Poule dichtklappen'}">${col ? '▸' : '▾'}</button><span class="tag">${p.letter}</span><h3>Poule ${p.letter}</h3>${nd === p.matches.length ? '<span class="done-badge">Afgewerkt</span>' : `<span class="muted" style="margin-left:8px">${nd}/${p.matches.length}</span>`}${col ? `<span class="muted" style="margin-left:8px">· ${p.ids.length} spelers</span>` : ''}</div>
+      <div style="display:flex;align-items:center">${col ? '' : `<button class="btn small ghost" data-act="pmatch" data-arg="${p.letter}" title="${hm ? 'Wedstrijden tonen' : 'Wedstrijden verbergen'}">Wedstrijden ${hm ? '▸' : '▾'}</button>`}<label class="advsel" title="Aantal spelers van deze poule dat doorgaat naar de eindtabel">Door <select data-padv="${pi}">${Array.from({ length: p.ids.length + 1 }, (_, k) => `<option value="${k}" ${k === adv ? 'selected' : ''}>${k}</option>`).join('')}</select></label><button class="btn small ghost" data-act="printpsheets" data-arg="${pi}">Blaadjes</button><button class="btn small ghost" data-act="printpov" data-arg="${pi}">Overzicht</button></div></div>
+    ${col ? '' : `<table class="st"><thead><tr><th>#</th><th class="nm">Speler</th><th title="Gespeeld">G</th><th title="Gewonnen">W</th><th title="Verloren">V</th><th>Sets</th><th title="Setsaldo">+/–</th><th title="Punten">Ptn</th></tr></thead><tbody>${rows}</tbody></table>
+    ${hm ? `<div class="mhidden">${p.matches.length} wedstrijden verborgen · <button class="lnk" data-act="pmatch" data-arg="${p.letter}">tonen</button></div>` : `<div class="mlist">${ms}</div>`}`}
   </div>`;
 }
 
@@ -1439,6 +1456,13 @@ document.addEventListener('click', e => {
       save(); render(); break;
     }
     case 'makepoules': makePoules(); break;
+    case 'toggleko': view().hideKO = !view().hideKO; save(); render(); break;
+    case 'pcol': { const v = view(); v.col[arg] = !v.col[arg]; save(); render(); break; }
+    case 'pmatch': { const v = view(); v.hm[arg] = !v.hm[arg]; save(); render(); break; }
+    case 'allcol': case 'allhm': {
+      const v = view(), key = act === 'allcol' ? 'col' : 'hm', all = state.poules.every(p => v[key][p.letter]);
+      state.poules.forEach(p => v[key][p.letter] = !all); save(); render(); break;
+    }
     case 'alladv':
       if (!state.poules) return;
       state.poules.forEach(p => p.advance = p.ids.length);
