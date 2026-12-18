@@ -15,11 +15,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ball{flex:none;width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:inset -3px -3px 0 rgba(0,0,0,.18)}
-nav{display:flex;gap:4px}
-nav button{background:transparent;border:0;color:#bfcddb;padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:600}
-nav button .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.14);font-size:12px;margin-right:6px}
-nav button.active{background:rgba(255,255,255,.15);color:#fff}
-nav button.active .n{background:var(--accent)}
+#tabbar{background:#fff;border-bottom:1px solid var(--line);padding:8px 24px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:var(--muted);padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:600}
+nav button:hover:not(:disabled):not(.active){background:var(--soft);color:var(--ink)}
+nav button .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e6ebf0;color:var(--ink);font-size:12px;margin-right:6px}
+nav button.active{background:var(--navy);color:#fff}
+nav button.active .n{background:var(--accent);color:#fff}
 nav button:disabled{opacity:.35;cursor:default}
 .hdr-actions{margin-left:auto;display:flex;gap:6px}
 .hdr-actions button{background:transparent;border:1px solid rgba(255,255,255,.28);color:#e6edf4;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:13px}
@@ -30,15 +32,15 @@ h3{font-size:15px;margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
 .grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
 .grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px}
-#reeksbar{background:#fff;border-bottom:1px solid var(--line)}
-.rb-in{padding:10px 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.rb-l{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:4px}
-.chip{border:1px solid #cfd6de;background:#fff;border-radius:20px;padding:5px 13px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px}
-.chip small{font-size:11px;font-weight:600;color:var(--muted);background:var(--soft);padding:1px 7px;border-radius:10px}
-.chip:hover{background:var(--soft)}
-.chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
-.chip.active small{background:rgba(255,255,255,.18);color:#dce6ef}
-.chip.add{border-style:dashed;color:var(--muted)}
+#reeksbar{min-width:0}
+.rb-in{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rb-l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9fb2c4;margin-right:4px}
+.chip{border:1px solid rgba(255,255,255,.28);background:transparent;color:#dce6ef;border-radius:20px;padding:5px 13px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.chip small{font-size:11px;font-weight:600;color:#c3d1de;background:rgba(255,255,255,.12);padding:1px 7px;border-radius:10px}
+.chip:hover{background:rgba(255,255,255,.1)}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.active small{background:rgba(255,255,255,.25);color:#fff}
+.chip.add{border-style:dashed;color:#9fb2c4}
 .grid4{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px}
 .two{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
@@ -215,7 +217,7 @@ input.sc::-webkit-outer-spin-button,input.sc::-webkit-inner-spin-button{-webkit-
 @media print{
   @page{size:A4;margin:10mm}
   body{background:#fff;font-size:11pt}
-  header,main,#reeksbar,#importFile{display:none !important}
+  header,main,#reeksbar,#tabbar,#importFile{display:none !important}
   #print-area{display:block;color:#000}
 }
 .ppage{width:190mm;height:272mm;display:grid;break-after:page;page-break-after:always;overflow:hidden}
@@ -292,14 +294,14 @@ input.sc::-webkit-outer-spin-button,input.sc::-webkit-inner-spin-button{-webkit-
 <body>
 <header>
   <div class="brand"><span class="ball"></span><span id="brandName">Tafeltennistornooi</span></div>
-  <nav id="tabs"></nav>
+  <div id="reeksbar"></div>
   <div class="hdr-actions">
     <button data-act="export" title="Tornooi bewaren als bestand">Opslaan als bestand</button>
     <button data-act="import" title="Een bewaard tornooi openen">Openen</button>
     <button data-act="reset">Nieuw tornooi</button>
   </div>
 </header>
-<div id="reeksbar"></div>
+<div id="tabbar"><nav id="tabs"></nav></div>
 <main id="app"></main>
 <div id="print-area"></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
