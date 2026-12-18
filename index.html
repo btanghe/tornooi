@@ -93,6 +93,11 @@ table.st td.rk{font-weight:700;width:34px}
 .mlist{padding:8px 10px 12px}
 .m{display:grid;grid-template-columns:34px 1fr 42px 10px 42px 1fr;gap:6px;align-items:center;padding:4px 6px;border-radius:7px}
 .m:hover{background:var(--soft)}
+.m .ump{grid-column:2 / -1;font-size:12px;color:var(--muted);margin-top:-2px;display:flex;align-items:center;gap:4px}
+.m .ump select{border:0;background:transparent;padding:1px 2px;font-size:12px;color:var(--ink);font-weight:600;cursor:pointer;border-radius:4px}
+.m .ump select:hover{background:#e9edf1}
+.m .ump .man{font-size:10px;background:var(--accent-soft);color:#8a3a0a;padding:0 5px;border-radius:8px}
+.umpn{flex:1;border-bottom:1px solid #000;padding-left:2mm}
 .m .mnr{font-size:12px;color:var(--muted);font-weight:700}
 .m .pa{text-align:right}
 .m .pa,.m .pb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
@@ -200,6 +205,7 @@ input.sc::-webkit-outer-spin-button,input.sc::-webkit-inner-spin-button{-webkit-
 .ov4 .cross,.ov2 .cross{table-layout:auto}
 .ov4 .cross td,.ov2 .cross td{width:9mm !important;white-space:nowrap}
 .ov4 .cross td.nm,.ov2 .cross td.nm{white-space:nowrap;width:34mm !important;max-width:34mm;overflow:hidden;text-overflow:ellipsis}
+.ov4 .sched td:not(:nth-child(3)),.ov4 .sched th{white-space:nowrap}
 .ov4 .sched td,.ov4 .sched th{font-size:7.5pt;height:5.4mm;padding:.3mm 1mm}
 .ov2 .pv-body{display:grid;grid-template-columns:1.1fr 1fr;gap:5mm;align-items:start}
 .ov2 .cross{margin:0}
@@ -261,7 +267,7 @@ const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); 
 const ROOT_KEYS = new Set(['name', 'date', 'perPage', 'perPageV', 'reeksen', 'cur']);
 function defaultReeks(n) {
   return { rname: 'Reeks ' + n, numPlayers: 8, numPoules: 2, bestOfPoule: 5, bestOfKO: 5,
-    method: 'snake', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup' };
+    method: 'snake', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true };
 }
 function defaultRoot() { return { name: 'Tafeltennistornooi', date: todayISO(), perPage: 4, perPageV: 2, reeksen: [defaultReeks(1)], cur: 0 }; }
 function fromSaved(o) {
@@ -333,6 +339,80 @@ function roundRobin(ids, L) {
   }
   out.forEach((m, i) => m.id = L + (i + 1));
   return out;
+}
+// Scheidsrechter per poulewedstrijd: een speler uit dezelfde poule die niet speelt.
+// Zo gelijk mogelijk verdeeld; liefst niet vlak voor de eigen wedstrijd en niet twee keer na elkaar.
+// Een manueel gekozen scheidsrechter (m.umpSet) gaat altijd voor.
+const umpCache = new Map();
+function umpires(p) {
+  if (state.umpires === false) return p.matches.map(() => null);
+  const key = p.ids.join() + '|' + p.matches.map(m => m.a + m.b + (m.umpSet || '')).join();
+  if (umpCache.has(key)) return umpCache.get(key);
+  const C = p.matches.map(m => m.umpSet && p.ids.includes(m.umpSet) && m.umpSet !== m.a && m.umpSet !== m.b ? [m.umpSet] : p.ids.filter(id => id !== m.a && id !== m.b));
+  let res;
+  if (C.every(c => c.length) && C.reduce((t, c) => t * c.length, 1) <= 60000) res = umpExact(p, C);
+  else res = umpHeur(p);
+  if (umpCache.size > 500) umpCache.clear();
+  umpCache.set(key, res);
+  return res;
+}
+function umpCost(p, u) {
+  const c = {}; p.ids.forEach(id => c[id] = 0); u.forEach(x => { if (x) c[x]++; });
+  const v = Object.values(c); let k = 10 * (Math.max(...v) - Math.min(...v));
+  u.forEach((x, i) => { const nx = p.matches[i + 1]; if (x && nx && (nx.a === x || nx.b === x)) k += 3; if (x && i && u[i - 1] === x) k += 2; });
+  return k;
+}
+function umpExact(p, C) { // kleine poules: alle mogelijkheden aflopen
+  let best = Infinity, bestU = null; const u = [];
+  const rec = i => {
+    if (i === C.length) { const k = umpCost(p, u); if (k < best) { best = k; bestU = [...u]; } return; }
+    for (const x of C[i]) { u[i] = x; rec(i + 1); }
+  };
+  rec(0);
+  return bestU;
+}
+function umpHeur(p) {
+  const cnt = {}; p.ids.forEach(id => cnt[id] = 0);
+  const res = []; let prev = null;
+  p.matches.forEach((m, i) => {
+    const cand = p.ids.filter(id => id !== m.a && id !== m.b);
+    let u = null;
+    if (m.umpSet && cand.includes(m.umpSet)) u = m.umpSet;
+    else if (cand.length) {
+      const nxt = p.matches[i + 1];
+      const pen = id => (nxt && (nxt.a === id || nxt.b === id) ? 2 : 0) + (prev === id ? 2 : 0);
+      u = [...cand].sort((x, y) => (cnt[x] - cnt[y]) || (pen(x) - pen(y)) || (p.ids.indexOf(x) - p.ids.indexOf(y)))[0];
+    }
+    if (u) cnt[u]++;
+    res.push(u); prev = u;
+  });
+  // verbeteren: gelijke verdeling eerst, dan zo weinig mogelijk 'fluiten vlak voor eigen wedstrijd' of twee keer na elkaar
+  const cost = u => umpCost(p, u);
+  let best = cost(res);
+  for (let pass = 0; pass < 30; pass++) {
+    let improved = false;
+    p.matches.forEach((m, i) => {
+      if (m.umpSet && res[i] === m.umpSet) return;
+      for (const id of p.ids) {
+        if (id === m.a || id === m.b || id === res[i]) continue;
+        const old = res[i]; res[i] = id;
+        const c = cost(res);
+        if (c < best) { best = c; improved = true; } else res[i] = old;
+      }
+    });
+    // twee wedstrijden van scheidsrechter laten wisselen
+    for (let i = 0; i < res.length; i++) for (let j = i + 1; j < res.length; j++) {
+      const mi = p.matches[i], mj = p.matches[j];
+      if ((mi.umpSet && res[i] === mi.umpSet) || (mj.umpSet && res[j] === mj.umpSet)) continue;
+      const x = res[i], y = res[j];
+      if (!x || !y || x === y || y === mi.a || y === mi.b || x === mj.a || x === mj.b) continue;
+      res[i] = y; res[j] = x;
+      const c = cost(res);
+      if (c < best) { best = c; improved = true; } else { res[i] = x; res[j] = y; }
+    }
+    if (!improved) break;
+  }
+  return res;
 }
 function standings(p) {
   const bo = state.bestOfPoule;
@@ -490,7 +570,7 @@ function renderTabs() {
     <button class="chip add" data-act="addreeks" title="Een nieuwe reeks toevoegen, bv. per leeftijd of klassement">+ Reeks</button></div>`;
   document.title = state.name || 'Tafeltennistornooi';
 }
-const keyOf = e => e.dataset.ref || e.dataset.f || (e.dataset.pl != null ? 'pl' + e.dataset.pl + e.dataset.k : e.dataset.padv != null ? 'padv' + e.dataset.padv : null);
+const keyOf = e => e.dataset.ref || e.dataset.f || (e.dataset.pl != null ? 'pl' + e.dataset.pl + e.dataset.k : e.dataset.padv != null ? 'padv' + e.dataset.padv : e.dataset.ump ? 'ump' + e.dataset.ump : null);
 function render() {
   const ae = document.activeElement, key = ae && ae.dataset ? keyOf(ae) : null;
   if (state.tab === 'poules' || state.tab === 'ko') state.tab = 'overview';
@@ -538,6 +618,7 @@ function renderSetup() {
       <label>Poulewedstrijden<select data-f="bestOfPoule">${bos.map(b => opt(b, s.bestOfPoule, `Best of ${b} (${need(b)} winnende ${need(b) === 1 ? 'set' : 'sets'})`)).join('')}</select></label>
       <label>Eindtabel<select data-f="bestOfKO">${bos.map(b => opt(b, s.bestOfKO, `Best of ${b} (${need(b)} winnende ${need(b) === 1 ? 'set' : 'sets'})`)).join('')}</select></label>
     </div>
+    <label class="chk" style="flex-direction:row;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" data-f="umpires" ${s.umpires !== false ? 'checked' : ''}> Scheidsrechters aanduiden in de poules <span class="muted" style="font-weight:400">(een speler uit de poule die zelf niet speelt)</span></label>
   </section>
   </div>
   <div class="two">
@@ -661,8 +742,13 @@ function renderPoule(p, pi, adv) {
   const bo = state.bestOfPoule, n = need(bo), st = standings(p);
   const nd = p.matches.filter(m => decided(m, bo)).length;
   const rows = st.map(r => `<tr class="${r.rank <= adv ? 'q' : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(pname(r.id))}</td><td>${r.pl}</td><td>${r.w}</td><td>${r.l}</td><td>${r.sw}–${r.sl}</td><td>${r.sw - r.sl > 0 ? '+' : ''}${r.sw - r.sl}</td><td><b>${r.pts}</b></td></tr>`).join('');
+  const um = umpires(p), showU = state.umpires !== false && p.ids.length > 2;
   const ms = p.matches.map((m, mi) => {
     const w = winnerOf(m, bo), bad = invalid(m, bo);
+    const cand = p.ids.filter(id => id !== m.a && id !== m.b);
+    const uSel = showU ? `<div class="ump">Scheidsrechter: <select data-ump="${pi}:${mi}" title="Scheidsrechter kiezen">
+      ${cand.map(id => `<option value="${id}" ${id === um[mi] ? 'selected' : ''}>${esc(pname(id))}</option>`).join('')}
+      ${m.umpSet ? '<option value="">↺ automatisch</option>' : ''}</select>${m.umpSet ? '<span class="man">manueel</span>' : ''}</div>` : '';
     return `<div class="m ${bad ? 'bad' : ''} ${w ? 'done' : ''}" ${bad ? `title="Ongeldige uitslag: de winnaar moet ${n} sets hebben"` : ''}>
       <span class="mnr">${m.id}</span>
       <span class="pa ${w === m.a ? 'w' : ''}">${esc(pname(m.a))}</span>
@@ -670,6 +756,7 @@ function renderPoule(p, pi, adv) {
       <span class="dash">–</span>
       <input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="p:${pi}:${mi}:b" value="${m.sb ?? ''}">
       <span class="pb ${w === m.b ? 'w' : ''}">${esc(pname(m.b))}</span>
+      ${uSel}
     </div>`;
   }).join('');
   return `<div class="poule">
@@ -730,7 +817,7 @@ function sheetHTML(o) {
     <div class="sh-meta"><span><b>${esc(o.stage)}</b></span><span>Best of ${bo} · ${n} winnende ${n === 1 ? 'set' : 'sets'}</span><span>Tafel: ______</span></div>
     <table class="sh-tab"><thead><tr><th style="width:38%">Speler</th>${cols}<th class="tot">Sets</th></tr></thead>
       <tbody><tr>${pl(o.a, o.aSub)}${cells}<td class="tot"></td></tr><tr>${pl(o.b, o.bSub)}${cells}<td class="tot"></td></tr></tbody></table>
-    <div class="sh-foot"><div>Winnaar:<span class="ln"></span></div></div>
+    <div class="sh-foot"><div>Winnaar:<span class="ln"></span></div>${o.ump === false ? '' : `<div>Scheidsrechter:${o.ump ? `<b class="umpn">${esc(o.ump)}</b>` : '<span class="ln"></span>'}</div>`}</div>
   </div>`;
 }
 function pagesHTML(sheets) {
@@ -756,9 +843,10 @@ function printPouleSheets(arg) {
   const bo = state.bestOfPoule, sheets = [];
   state.poules.forEach((p, pi) => {
     if (arg !== 'all' && arg !== 'open' && +arg !== pi) return;
-    p.matches.forEach(m => {
+    const um = umpires(p);
+    p.matches.forEach((m, mi) => {
       if (arg === 'open' && decided(m, bo)) return;
-      sheets.push(sheetHTML({ bo, nr: m.id, stage: `Poule ${p.letter} · ronde ${m.round}`, a: pname(m.a), b: pname(m.b), aSub: subOf(m.a), bSub: subOf(m.b) }));
+      sheets.push(sheetHTML({ bo, nr: m.id, stage: `Poule ${p.letter} · ronde ${m.round}`, a: pname(m.a), b: pname(m.b), aSub: subOf(m.a), bSub: subOf(m.b), ump: state.umpires === false ? false : (um[mi] ? pname(um[mi]) : '') }));
     });
   });
   if (!sheets.length) { alert('Er zijn geen wedstrijden meer te spelen.'); return; }
@@ -778,11 +866,12 @@ function pouleOverviewHTML(p) {
     const r = R[id];
     return `<tr><th>${i + 1}</th><td class="nm">${esc(pname(id))}</td>${cells}<td>${any ? r.pts : ''}</td><td>${any ? r.sw + '–' + r.sl : ''}</td><td><b>${done ? r.rank : ''}</b></td></tr>`;
   }).join('');
-  const sched = p.matches.map(m => `<tr><td style="width:14mm"><b>${m.id}</b></td><td style="width:16mm">Ronde ${m.round}</td><td>${esc(pname(m.a))} – ${esc(pname(m.b))}</td><td style="width:28mm;text-align:center">${decided(m, bo) ? m.sa + ' – ' + m.sb : ''}</td><td style="width:22mm">Tafel</td></tr>`).join('');
+  const um = umpires(p), su = state.umpires !== false;
+  const sched = p.matches.map((m, mi) => `<tr><td style="width:14mm"><b>${m.id}</b></td><td style="width:13mm;text-align:center">${m.round}</td><td>${esc(pname(m.a))} – ${esc(pname(m.b))}</td>${su ? `<td>${um[mi] ? esc(pname(um[mi])) : ''}</td>` : ''}<td style="width:28mm;text-align:center">${decided(m, bo) ? m.sa + ' – ' + m.sb : ''}</td><td style="width:14mm"></td></tr>`).join('');
   return `<div class="pv"><h1>${esc(fullTitle())}</h1><div class="sub">${fmtDate(state.date)} · best of ${bo} · winst 2 punten, verlies 1 punt</div>
     <h2><span>${p.letter}</span> Poule ${p.letter}</h2>
     <div class="pv-body"><table class="cross"><thead><tr><th style="width:9mm">#</th><th style="width:52mm;text-align:left">Speler</th>${head}<th style="width:14mm">Ptn</th><th style="width:18mm">Sets</th><th style="width:14mm">Plaats</th></tr></thead><tbody>${rows}</tbody></table>
-    <table class="sched"><thead><tr><th>Nr</th><th>Ronde</th><th>Wedstrijd</th><th>Uitslag</th><th>Tafel</th></tr></thead><tbody>${sched}</tbody></table></div></div>`;
+    <table class="sched"><thead><tr><th>Nr</th><th>Ronde</th><th>Wedstrijd</th>${su ? '<th>Scheidsrechter</th>' : ''}<th>Uitslag</th><th>Tafel</th></tr></thead><tbody>${sched}</tbody></table></div></div>`;
 }
 function printPouleOverview(arg) {
   const ps = arg === 'all' ? state.poules : [state.poules[+arg]];
@@ -846,6 +935,10 @@ document.addEventListener('change', e => {
     if (['advance', 'third', 'bestOfPoule'].includes(f)) autoKO();
     syncPlayers();
     if (['numPlayers', 'numPoules', 'method'].includes(f)) autoPoules();
+    save(); requestRender();
+  } else if (el.dataset.ump) {
+    const [pi, mi] = el.dataset.ump.split(':').map(Number);
+    state.poules[pi].matches[mi].umpSet = el.value || null;
     save(); requestRender();
   } else if (el.dataset.padv != null) {
     const p = state.poules[+el.dataset.padv]; p.advance = clamp(parseInt(el.value, 10) || 0, 0, p.ids.length);
