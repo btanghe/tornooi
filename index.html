@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tafeltennistornooi</title>
+<style>
+:root{
+  --bg:#f2f4f7; --card:#fff; --ink:#15202b; --muted:#5f6c7b; --line:#dfe4ea; --soft:#f6f8fa;
+  --navy:#0f2a44; --accent:#e8590c; --accent-soft:#fff0e6; --green:#1d7f47; --green-soft:#e6f5ec; --red:#c92a2a; --red-soft:#fdecec;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ball{flex:none;width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:inset -3px -3px 0 rgba(0,0,0,.18)}
+nav{display:flex;gap:4px}
+nav button{background:transparent;border:0;color:#bfcddb;padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:600}
+nav button .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.14);font-size:12px;margin-right:6px}
+nav button.active{background:rgba(255,255,255,.15);color:#fff}
+nav button.active .n{background:var(--accent)}
+nav button:disabled{opacity:.35;cursor:default}
+.hdr-actions{margin-left:auto;display:flex;gap:6px}
+.hdr-actions button{background:transparent;border:1px solid rgba(255,255,255,.28);color:#e6edf4;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:13px}
+.hdr-actions button:hover{background:rgba(255,255,255,.1)}
+main{max-width:1240px;margin:0 auto;padding:24px}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:15px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px}
+#reeksbar{background:#fff;border-bottom:1px solid var(--line)}
+.rb-in{padding:10px 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rb-l{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:4px}
+.chip{border:1px solid #cfd6de;background:#fff;border-radius:20px;padding:5px 13px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.chip small{font-size:11px;font-weight:600;color:var(--muted);background:var(--soft);padding:1px 7px;border-radius:10px}
+.chip:hover{background:var(--soft)}
+.chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.active small{background:rgba(255,255,255,.18);color:#dce6ef}
+.chip.add{border-style:dashed;color:var(--muted)}
+.grid4{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input[type=text],input[type=date],input[type=number],select,textarea{border:1px solid #cfd6de;border-radius:7px;padding:7px 9px;background:#fff;font-weight:400;color:var(--ink);min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #9cc3ec;outline-offset:0;border-color:#6ea6dd}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row label{flex:1;min-width:120px}
+.hint{color:var(--muted);font-size:13px;margin:10px 0}
+.warn{background:var(--accent-soft);border:1px solid #f6c7a7;color:#8a3a0a;border-radius:8px;padding:9px 12px;font-size:14px}
+.ok{background:var(--green-soft);border:1px solid #b9e1c8;color:#135c32;border-radius:8px;padding:9px 12px;font-size:14px}
+.btn{border:1px solid #cfd6de;background:#fff;border-radius:8px;padding:7px 13px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#d14e08}
+.btn.small{padding:4px 9px;font-size:13px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--soft);color:var(--ink)}
+.plist{display:flex;flex-direction:column;gap:6px;max-height:560px;overflow:auto;padding-right:4px}
+.prow{display:grid;grid-template-columns:30px 1.4fr 1fr auto;gap:6px;align-items:center}
+.pnum{font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.prow .mv{display:flex}
+.prow .mv button{border:0;background:transparent;cursor:pointer;color:var(--muted);padding:2px 5px;border-radius:5px}
+.prow .mv button:hover{background:var(--soft);color:var(--ink)}
+.prow .mv button:disabled{opacity:.25;cursor:default}
+textarea{width:100%;min-height:150px;resize:vertical}
+.prev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.prev-p{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--soft)}
+.prev-p b{display:block;margin-bottom:4px}
+.prev-p ol{margin:0;padding-left:18px;font-size:13px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 4px}
+.stat b{display:block;font-size:22px;line-height:1.1}
+.stat span{font-size:12px;color:var(--muted)}
+.toolbar{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar h2{margin:0}
+.tb-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted);font-size:13px}
+.poules{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:18px}
+.poule{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.poule-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--soft)}
+.poule-h .tag{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--navy);color:#fff;font-weight:800;margin-right:10px}
+.poule-h .ttl{display:flex;align-items:center}
+.advsel{flex-direction:row;align-items:center;gap:6px;font-size:13px;margin-right:6px}
+.advsel select{padding:3px 6px}
+.done-badge{font-size:12px;font-weight:700;color:var(--green);background:var(--green-soft);padding:2px 8px;border-radius:20px;margin-left:8px}
+table.st{width:100%;border-collapse:collapse;font-size:14px}
+table.st th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;text-align:center;padding:8px 6px;border-bottom:1px solid var(--line)}
+table.st td{text-align:center;padding:7px 6px;border-bottom:1px solid #eef1f4;font-variant-numeric:tabular-nums}
+table.st td.nm,table.st th.nm{text-align:left}
+table.st tr.q td{background:var(--green-soft)}
+table.st tr.q td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+table.st td.rk{font-weight:700;width:34px}
+.mlist{padding:8px 10px 12px}
+.m{display:grid;grid-template-columns:34px 1fr 42px 10px 42px 1fr;gap:6px;align-items:center;padding:4px 6px;border-radius:7px}
+.m:hover{background:var(--soft)}
+.m .mnr{font-size:12px;color:var(--muted);font-weight:700}
+.m .pa{text-align:right}
+.m .pa,.m .pb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.m .w{font-weight:700}
+.m .dash{text-align:center;color:var(--muted)}
+.m.bad input{border-color:var(--red);background:var(--red-soft)}
+.m.done input{background:#f8faf9}
+input.sc{width:42px;text-align:center;padding:5px 2px;font-weight:700;-moz-appearance:textfield;appearance:textfield}
+input.sc::-webkit-outer-spin-button,input.sc::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ko-setup .row{align-items:center}
+.ko-setup label.chk{flex-direction:row;align-items:center;gap:8px;flex:none;color:var(--ink);font-weight:600}
+.bracket-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto}
+.bracket{display:flex;gap:30px;min-width:max-content}
+.round{display:flex;flex-direction:column;width:240px}
+.round h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center;margin-bottom:10px}
+.slots{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:14px}
+.km{border:1px solid #d5dce3;border-radius:9px;background:#fff;overflow:hidden;position:relative}
+.km.done{border-color:#b9d9c5}
+.km.byem{opacity:.55}
+.km-h{font-size:11px;color:var(--muted);padding:3px 9px;background:var(--soft);border-bottom:1px solid #e6ebf0;display:flex;justify-content:space-between}
+.kp{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 9px;min-height:38px}
+.kp+.kp{border-top:1px solid #eef1f4}
+.kp .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.kp .nm small{color:var(--muted);font-size:11px;margin-left:5px;font-weight:600}
+.kp.win{background:var(--green-soft)}
+.kp.win .nm{font-weight:700}
+.kp.lose .nm{color:var(--muted)}
+.kp.prov .nm{color:#8b97a3;font-style:italic}
+.kp.tbd .nm,.kp.bye .nm{color:#9aa6b2;font-style:italic;font-size:13px}
+.kp .sv{font-weight:800;min-width:24px;text-align:center}
+.km.bad input{border-color:var(--red);background:var(--red-soft)}
+.third-wrap{margin-top:18px;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.third-wrap .km{width:240px}
+.podium{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.pod{flex:1;min-width:180px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.pod .medal{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.pod.g .medal{background:#d4a017}.pod.s .medal{background:#9aa5b1}.pod.b .medal{background:#b5713b}
+.pod .pn{font-weight:700;font-size:16px}
+.pod .pl{font-size:12px;color:var(--muted)}
+.empty{text-align:center;padding:50px 20px;color:var(--muted)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--green-soft);border-left:3px solid var(--green);vertical-align:-2px;margin-right:5px}
+.wide{max-width:none}
+.ov{display:grid;grid-template-columns:minmax(430px,520px) minmax(0,1fr);gap:22px;align-items:start}
+.ov .poules{grid-template-columns:1fr;gap:14px}
+.ov-right{position:sticky;top:78px;max-height:calc(100vh - 94px);overflow:auto;padding-bottom:4px}
+.ov-right .bracket-wrap{overflow:visible;width:max-content;min-width:100%}
+.ov .round{width:215px}
+.col-h{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:12px;min-height:58px}
+.col-h h2{margin:0}
+.ko-empty{border:2px dashed #cfd6de;border-radius:12px;padding:40px 20px;text-align:center;color:var(--muted);background:#fff}
+@media (max-width:1100px){.ov{grid-template-columns:1fr}.ov-right{position:static;max-height:none}}
+@media (max-width:900px){.two,.grid4,.grid2,.grid3{grid-template-columns:1fr !important}.poules{grid-template-columns:1fr}main{padding:14px}}
+
+/* ---------- Afdrukken ---------- */
+#print-area{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff;font-size:11pt}
+  header,main,#reeksbar,#importFile{display:none !important}
+  #print-area{display:block;color:#000}
+}
+.ppage{width:190mm;height:272mm;display:grid;break-after:page;page-break-after:always;overflow:hidden}
+.ppage:last-child{break-after:auto;page-break-after:auto}
+.per2{grid-template-rows:1fr 1fr}
+.per4{grid-template-rows:repeat(4,1fr)}
+.sheet{padding:7mm;outline:1px dashed #9a9a9a;outline-offset:-1px;display:flex;flex-direction:column;gap:4mm;font-size:11pt;overflow:hidden}
+.per4 .sheet{padding:3.5mm 6mm;font-size:9.5pt;gap:2mm}
+.per4 .sh-top{padding-bottom:1.5mm}
+.per4 .sh-t{font-size:1.2em}
+.sh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:4mm;border-bottom:2px solid #000;padding-bottom:2.5mm}
+.sh-t{font-weight:800;font-size:1.35em;line-height:1.15}
+.sh-d{font-size:.9em}
+.sh-nr{font-weight:800;font-size:1.5em;border:2px solid #000;padding:.5mm 3mm;border-radius:2mm;white-space:nowrap}
+.sh-meta{display:flex;justify-content:space-between;gap:4mm;flex-wrap:wrap;font-size:.95em}
+.sh-meta b{font-size:1.1em}
+.sh-tab{width:100%;border-collapse:collapse;table-layout:fixed}
+.sh-tab th,.sh-tab td{border:1.2px solid #000;text-align:center;padding:1mm}
+.sh-tab th{font-size:.85em;background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sh-tab td{height:15mm}
+.per4 .sh-tab td{height:9.5mm}
+.per4 .sh-tab th{padding:.5mm}
+.sh-tab .pn{text-align:left;width:38%;font-weight:700;font-size:1.1em;padding-left:2mm;overflow:hidden}
+.sh-tab .pn small{display:block;font-weight:400;font-size:.75em}
+.sh-tab .tot{width:13%;background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sh-foot{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:6mm;font-size:.95em}
+.per4 .sh-foot div{min-height:6mm}
+.sh-foot div{display:flex;gap:2mm;align-items:flex-end}
+.sh-foot .ln{flex:1;border-bottom:1px solid #000;height:6mm}
+.pv{break-after:page;page-break-after:always}
+.pv:last-child{break-after:auto;page-break-after:auto}
+.pv h1{font-size:18pt;margin:0}
+.pv .sub{font-size:10pt;margin:1mm 0 6mm}
+.pv h2{font-size:15pt;margin:0 0 4mm;display:flex;align-items:center;gap:3mm}
+.pv h2 span{display:inline-block;border:2px solid #000;padding:0 3mm;border-radius:2mm}
+.ov4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.ov2{grid-template-rows:1fr 1fr}
+.ov4 .pv,.ov2 .pv{break-after:auto;page-break-after:auto;padding:4mm 5mm;outline:1px dashed #9a9a9a;outline-offset:-1px;overflow:hidden}
+.ov4 .pv th,.ov4 .pv td,.ov2 .pv th,.ov2 .pv td{width:auto !important}
+.ov4 .pv h1,.ov2 .pv h1{font-size:11pt}
+.ov4 .pv .sub,.ov2 .pv .sub{font-size:7.5pt;margin:0 0 2mm}
+.ov4 .pv h2,.ov2 .pv h2{font-size:12pt;margin:0 0 2mm}
+.ov4 .cross{margin-bottom:3mm}
+.ov4 .cross th,.ov4 .cross td{font-size:8pt;height:6.5mm;padding:.5mm}
+.ov4 .cross,.ov2 .cross{table-layout:auto}
+.ov4 .cross td,.ov2 .cross td{width:9mm !important;white-space:nowrap}
+.ov4 .cross td.nm,.ov2 .cross td.nm{white-space:nowrap;width:34mm !important;max-width:34mm;overflow:hidden;text-overflow:ellipsis}
+.ov4 .sched td,.ov4 .sched th{font-size:7.5pt;height:5.4mm;padding:.3mm 1mm}
+.ov2 .pv-body{display:grid;grid-template-columns:1.1fr 1fr;gap:5mm;align-items:start}
+.ov2 .cross{margin:0}
+.ov2 .cross th,.ov2 .cross td{font-size:9pt;height:8mm;padding:.5mm}
+.ov2 .sched td,.ov2 .sched th{font-size:8pt;height:6mm;padding:.3mm 1mm}
+.cross{border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:8mm}
+.cross th,.cross td{border:1.2px solid #000;text-align:center;padding:1.5mm;font-size:10pt;height:11mm}
+.cross th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cross td.nm{text-align:left;font-weight:700;width:52mm}
+.cross td.x{background:#888;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sched{border-collapse:collapse;width:100%}
+.sched td,.sched th{border:1px solid #000;padding:1.5mm 2mm;font-size:10pt;height:8.5mm}
+.sched th{background:#eee;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pk h1{font-size:16pt;margin:0 0 1mm}
+.pk .sub{font-size:10pt;margin-bottom:5mm}
+.pk .bracket{gap:18px}
+.pk .round{width:185px}
+.pk .km{border-color:#000;border-radius:4px}
+.pk .km-h{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#000}
+.pk .kp{min-height:26px;padding:3px 6px}
+.pk .kp .nm{font-size:10pt}
+.pk .kp.win{background:#e6e6e6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pk .round h3{color:#000}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="ball"></span><span id="brandName">Tafeltennistornooi</span></div>
+  <nav id="tabs"></nav>
+  <div class="hdr-actions">
+    <button data-act="export" title="Tornooi bewaren als bestand">Opslaan als bestand</button>
+    <button data-act="import" title="Een bewaard tornooi openen">Openen</button>
+    <button data-act="reset">Nieuw tornooi</button>
+  </div>
+</header>
+<div id="reeksbar"></div>
+<main id="app"></main>
+<div id="print-area"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* ================= Hulpfuncties ================= */
+const STORE = 'tafeltennisTornooi.v1';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const letter = i => i < 26 ? LET[i] : LET[Math.floor(i / 26) - 1] + LET[i % 26];
+let uidc = 0;
+const uid = () => 'p' + Date.now().toString(36) + (uidc++).toString(36) + Math.random().toString(36).slice(2, 6);
+const need = bo => Math.ceil(bo / 2);
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${+d}/${+m}/${y}`; };
+
+/* Een tornooi (root) bevat gedeelde gegevens en een lijst reeksen.
+   'state' wijst naar de gekozen reeks; tornooivelden worden doorgegeven naar root. */
+const ROOT_KEYS = new Set(['name', 'date', 'perPage', 'perPageV', 'reeksen', 'cur']);
+function defaultReeks(n) {
+  return { rname: 'Reeks ' + n, numPlayers: 8, numPoules: 2, bestOfPoule: 5, bestOfKO: 5,
+    method: 'snake', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup' };
+}
+function defaultRoot() { return { name: 'Tafeltennistornooi', date: todayISO(), perPage: 4, perPageV: 2, reeksen: [defaultReeks(1)], cur: 0 }; }
+function fromSaved(o) {
+  if (!o || typeof o !== 'object') return defaultRoot();
+  const r = defaultRoot();
+  if (Array.isArray(o.reeksen) && o.reeksen.length) {
+    Object.assign(r, o);
+    r.reeksen = o.reeksen.map((x, i) => Object.assign(defaultReeks(i + 1), x));
+  } else { // bestand van een oudere versie: één reeks
+    ['name', 'date', 'perPage', 'perPageV'].forEach(k => { if (k in o) r[k] = o[k]; });
+    const rk = defaultReeks(1); Object.keys(rk).forEach(k => { if (k in o) rk[k] = o[k]; });
+    r.reeksen = [rk];
+  }
+  r.cur = clamp(r.cur | 0, 0, r.reeksen.length - 1);
+  if (r.perPageV !== 2) { r.perPage = 4; r.perPageV = 2; }
+  return r;
+}
+function load() { try { const s = localStorage.getItem(STORE); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(root)); } catch (e) {} }
+
+let root = fromSaved(load());
+const state = new Proxy({}, {
+  get: (_, k) => ROOT_KEYS.has(k) ? root[k] : root.reeksen[root.cur][k],
+  set: (_, k, v) => { if (ROOT_KEYS.has(k)) root[k] = v; else root.reeksen[root.cur][k] = v; return true; }
+});
+const multi = () => root.reeksen.length > 1;
+const fullTitle = () => multi() ? `${state.name} — ${state.rname}` : state.name;
+function eachReeks(fn) { const c = root.cur; root.reeksen.forEach((_, i) => { root.cur = i; fn(i); }); root.cur = c; }
+function initAll() { eachReeks(() => { syncPlayers(); if (state.poules) autoKO(); else autoPoules(); }); }
+const ui = { paste: false };
+
+function syncPlayers() {
+  state.numPlayers = clamp(state.numPlayers | 0, 2, 256);
+  while (state.players.length < state.numPlayers) state.players.push({ id: uid(), name: '', club: '' });
+  state.players.length = state.numPlayers;
+}
+function pinfo(id) {
+  const i = state.players.findIndex(p => p.id === id);
+  if (i < 0) return { name: '(verwijderd)', club: '' };
+  const p = state.players[i];
+  return { name: p.name.trim() || 'Speler ' + (i + 1), club: (p.club || '').trim() };
+}
+const pname = id => pinfo(id).name;
+
+/* ================= Uitslagen ================= */
+function decided(m, bo) {
+  if (m.sa == null || m.sb == null) return false;
+  const n = need(bo);
+  return (m.sa === n && m.sb < n) || (m.sb === n && m.sa < n);
+}
+const invalid = (m, bo) => m.sa != null && m.sb != null && !decided(m, bo);
+const winnerOf = (m, bo) => decided(m, bo) ? (m.sa > m.sb ? m.a : m.b) : null;
+
+/* ================= Poules ================= */
+function distribute(order, P) {
+  const g = Array.from({ length: P }, () => []);
+  order.forEach((id, i) => { const row = Math.floor(i / P), c = i % P; g[row % 2 ? P - 1 - c : c].push(id); });
+  return g;
+}
+function roundRobin(ids, L) {
+  let arr = [...ids]; if (arr.length % 2) arr.push(null);
+  const n = arr.length, out = [];
+  for (let r = 0; r < n - 1; r++) {
+    for (let i = 0; i < n / 2; i++) {
+      const a = arr[i], b = arr[n - 1 - i];
+      if (a !== null && b !== null) out.push({ a: r % 2 && i === 0 ? b : a, b: r % 2 && i === 0 ? a : b, sa: null, sb: null, round: r + 1 });
+    }
+    arr = [arr[0], arr[n - 1], ...arr.slice(1, n - 1)];
+  }
+  out.forEach((m, i) => m.id = L + (i + 1));
+  return out;
+}
+function standings(p) {
+  const bo = state.bestOfPoule;
+  const rows = p.ids.map(id => ({ id, pl: 0, w: 0, l: 0, sw: 0, sl: 0, pts: 0 }));
+  const R = Object.fromEntries(rows.map(r => [r.id, r]));
+  for (const m of p.matches) {
+    if (!decided(m, bo) || !R[m.a] || !R[m.b]) continue;
+    const A = R[m.a], B = R[m.b];
+    A.pl++; B.pl++; A.sw += m.sa; A.sl += m.sb; B.sw += m.sb; B.sl += m.sa;
+    if (m.sa > m.sb) { A.w++; A.pts += 2; B.l++; B.pts += 1; } else { B.w++; B.pts += 2; A.l++; A.pts += 1; }
+  }
+  rows.sort((x, y) => y.pts - x.pts);
+  const out = [];
+  for (let i = 0; i < rows.length;) {
+    let j = i; while (j < rows.length && rows[j].pts === rows[i].pts) j++;
+    const grp = rows.slice(i, j);
+    if (grp.length > 1) resolveTie(grp, p, bo);
+    out.push(...grp); i = j;
+  }
+  out.forEach((r, k) => r.rank = k + 1);
+  return out;
+}
+function resolveTie(grp, p, bo) {
+  const set = new Set(grp.map(r => r.id)), mini = {};
+  grp.forEach(r => mini[r.id] = { pts: 0, sd: 0 });
+  for (const m of p.matches) {
+    if (!decided(m, bo) || !set.has(m.a) || !set.has(m.b)) continue;
+    const wa = m.sa > m.sb;
+    mini[m.a].pts += wa ? 2 : 1; mini[m.b].pts += wa ? 1 : 2;
+    mini[m.a].sd += m.sa - m.sb; mini[m.b].sd += m.sb - m.sa;
+  }
+  grp.sort((x, y) => (mini[y.id].pts - mini[x.id].pts) || (mini[y.id].sd - mini[x.id].sd)
+    || ((y.sw - y.sl) - (x.sw - x.sl)) || (y.sw - x.sw) || (p.ids.indexOf(x.id) - p.ids.indexOf(y.id)));
+}
+const pouleDone = p => p.matches.every(m => decided(m, state.bestOfPoule));
+const hasPouleResults = () => (state.poules || []).some(p => p.matches.some(m => m.sa != null || m.sb != null));
+
+// Poules worden automatisch opgebouwd zolang er nog geen uitslagen zijn.
+function buildPoules() {
+  syncPlayers();
+  const P = state.numPoules, n = state.players.length;
+  if (P < 1 || n < 2 * P) { state.poules = null; state.ko = null; return; }
+  const oldAdv = (state.poules || []).map(p => p.advance);
+  let order = state.players.map(p => p.id);
+  if (state.method === 'random') order = shuffle(order);
+  if (state.method === 'heads') order = [...order.slice(0, P), ...shuffle(order.slice(P))];
+  const groups = distribute(order, P);
+  state.poules = groups.map((ids, i) => ({ letter: letter(i), ids, matches: roundRobin(ids, letter(i)), ...(oldAdv[i] != null && oldAdv.length === P ? { advance: oldAdv[i] } : {}) }));
+  state.ko = null; autoKO();
+}
+function autoPoules() { if (!hasPouleResults()) buildPoules(); }
+function makePoules() {
+  if (hasPouleResults() && !confirm('Er zijn al uitslagen ingevuld. De poules opnieuw aanmaken wist alle uitslagen en de eindtabel. Doorgaan?')) return;
+  buildPoules(); save(); render();
+}
+
+/* ================= Eindtabel ================= */
+function seedOrder(n) { let o = [1]; while (o.length < n) { const m = o.length * 2 + 1; o = o.flatMap(s => [s, m - s]); } return o; }
+const roundName = n => n === 1 ? 'Finale' : n === 2 ? 'Halve finale' : n === 4 ? 'Kwartfinale' : '1/' + n + ' finale';
+const advOf = p => clamp(p.advance ?? state.advance, 0, p.ids.length);
+function qualifiers() {
+  const adv = Math.max(...state.poules.map(advOf)), ratio = (a, b) => b ? a / b : 0, seeds = [];
+  for (let k = 0; k < adv; k++) {
+    const tier = [];
+    state.poules.forEach((p, pi) => { const st = standings(p); if (st[k] && k < advOf(p)) tier.push({ ...st[k], poule: pi, rank: k + 1 }); });
+    tier.sort((x, y) => ratio(y.pts, y.pl) - ratio(x.pts, x.pl)
+      || ((y.sw - y.sl) / Math.max(1, y.pl) - (x.sw - x.sl) / Math.max(1, x.pl))
+      || ratio(y.sw, y.sw + y.sl) - ratio(x.sw, x.sw + x.sl) || x.poule - y.poule);
+    seeds.push(...tier);
+  }
+  return seeds;
+}
+// De eindtabel wordt automatisch opnieuw opgebouwd uit de huidige poulestand.
+// Uitslagen van wedstrijden die nog met dezelfde twee spelers in dezelfde ronde staan, blijven behouden.
+function autoKO() {
+  if (!state.poules) { state.ko = null; return; }
+  const carry = {}, old = state.ko;
+  if (old) {
+    const keep = (m, k) => { if (m && m.a && m.b && (m.sa != null || m.sb != null)) carry[k + '|' + [m.a, m.b].sort().join()] = { a: m.a, sa: m.sa, sb: m.sb }; };
+    old.rounds.forEach((rd, r) => rd.forEach(m => keep(m, r)));
+    keep(old.third, 't');
+  }
+  const seeds = qualifiers(), q = seeds.length;
+  if (q < 2) { state.ko = null; return; }
+  let size = 2; while (size < q) size *= 2;
+  const seedIdx = new Map(seeds.map((s, i) => [s, i]));
+  const slots = seedOrder(size).map(s => s <= q ? seeds[s - 1] : null);
+  // spelers uit dezelfde poule niet in de eerste ronde tegen elkaar
+  for (let it = 0; it < 8; it++) {
+    let changed = false;
+    for (let m = 0; m < size / 2; m++) {
+      const x = slots[2 * m], y = slots[2 * m + 1];
+      if (!x || !y || x.poule !== y.poule) continue;
+      const lowIdx = seedIdx.get(x) > seedIdx.get(y) ? 2 * m : 2 * m + 1, low = slots[lowIdx], partner = slots[lowIdx ^ 1];
+      for (let k = 0; k < size; k++) {
+        if ((k >> 1) === m) continue;
+        const c = slots[k], pk = slots[k ^ 1];
+        if (!c || c.rank !== low.rank) continue;
+        if (c.poule !== partner.poule && (!pk || pk.poule !== low.poule)) { slots[k] = low; slots[lowIdx] = c; changed = true; break; }
+      }
+    }
+    if (!changed) break;
+  }
+  const origin = {}, pidx = {};
+  seeds.forEach(s => { origin[s.id] = state.poules[s.poule].letter + s.rank; pidx[s.id] = s.poule; });
+  const rounds = [];
+  const r0 = [];
+  for (let i = 0; i < size / 2; i++) r0.push({ a: slots[2 * i]?.id || null, b: slots[2 * i + 1]?.id || null, sa: null, sb: null });
+  rounds.push(r0);
+  for (let n = size / 4; n >= 1; n /= 2) rounds.push(Array.from({ length: n }, () => ({ a: null, b: null, sa: null, sb: null })));
+  const third = state.third && q >= 4 && rounds.length >= 2 ? { a: null, b: null, sa: null, sb: null } : null;
+  let no = 1;
+  rounds.forEach((rd, r) => { if (r === rounds.length - 1) return; rd.forEach(m => { m.no = (r === 0 && (!m.a || !m.b)) ? null : no++; }); });
+  if (third) third.no = no++;
+  rounds[rounds.length - 1][0].no = no++;
+  state.ko = { size, q, rounds, third, origin, pidx };
+  resolveKO(carry);
+}
+const playerReady = id => { const ko = state.ko, pi = ko && ko.pidx ? ko.pidx[id] : null; return pi == null || pouleDone(state.poules[pi]); };
+const playable = m => !!(m.a && m.b && playerReady(m.a) && playerReady(m.b));
+function koWinner(m, r) {
+  if (r === 0) { if (m.a && !m.b) return m.a; if (m.b && !m.a) return m.b; }
+  return winnerOf(m, state.bestOfKO);
+}
+function koLoser(m) { const w = winnerOf(m, state.bestOfKO); return w ? (w === m.a ? m.b : m.a) : null; }
+function setPlayers(m, a, b) { if (m.a !== a || m.b !== b) { m.a = a; m.b = b; m.sa = null; m.sb = null; } }
+function resolveKO(carry) {
+  const ko = state.ko; if (!ko) return;
+  const put = (m, k) => {
+    if (!carry || !m.a || !m.b) return;
+    const c = carry[k + '|' + [m.a, m.b].sort().join()];
+    if (c) { const same = c.a === m.a; m.sa = same ? c.sa : c.sb; m.sb = same ? c.sb : c.sa; }
+  };
+  ko.rounds[0].forEach(m => put(m, 0));
+  for (let r = 1; r < ko.rounds.length; r++)
+    ko.rounds[r].forEach((m, i) => { setPlayers(m, koWinner(ko.rounds[r - 1][2 * i], r - 1), koWinner(ko.rounds[r - 1][2 * i + 1], r - 1)); put(m, r); });
+  if (ko.third) { const sf = ko.rounds[ko.rounds.length - 2]; setPlayers(ko.third, koLoser(sf[0]), koLoser(sf[1])); put(ko.third, 't'); }
+}
+const koHasResults = () => state.ko && [...state.ko.rounds.flat(), ...(state.ko.third ? [state.ko.third] : [])].some(m => m.sa != null || m.sb != null);
+
+/* ================= Weergave ================= */
+function renderTabs() {
+  const t = [['setup', 'Instellingen', true], ['overview', 'Poules & eindtabel', !!state.poules]];
+  $('#tabs').innerHTML = t.map(([k, l, en], i) =>
+    `<button data-tab="${k}" class="${state.tab === k ? 'active' : ''}" ${en ? '' : 'disabled'}><span class="n">${i + 1}</span>${l}</button>`).join('');
+  $('#brandName').textContent = state.name || 'Tafeltennistornooi';
+  const status = r => {
+    if (!r.poules || !r.poules.some(p => p.matches.some(m => m.sa != null || m.sb != null))) return 'instellen';
+    const pd = r.poules.every(p => p.matches.every(m => decided(m, r.bestOfPoule)));
+    if (r.ko) { const f = r.ko.rounds[r.ko.rounds.length - 1][0]; if (decided(f, r.bestOfKO)) return 'afgelopen'; }
+    return pd ? 'eindtabel' : 'poules';
+  };
+  $('#reeksbar').innerHTML = `<div class="rb-in"><span class="rb-l">Reeksen</span>${root.reeksen.map((r, i) =>
+    `<button class="chip ${i === root.cur ? 'active' : ''}" data-act="reeks" data-arg="${i}">${esc(r.rname || 'Reeks ' + (i + 1))}<small>${status(r)}</small></button>`).join('')}
+    <button class="chip add" data-act="addreeks" title="Een nieuwe reeks toevoegen, bv. per leeftijd of klassement">+ Reeks</button></div>`;
+  document.title = state.name || 'Tafeltennistornooi';
+}
+const keyOf = e => e.dataset.ref || e.dataset.f || (e.dataset.pl != null ? 'pl' + e.dataset.pl + e.dataset.k : e.dataset.padv != null ? 'padv' + e.dataset.padv : null);
+function render() {
+  const ae = document.activeElement, key = ae && ae.dataset ? keyOf(ae) : null;
+  if (state.tab === 'poules' || state.tab === 'ko') state.tab = 'overview';
+  if (state.tab === 'overview' && !state.poules) state.tab = 'setup';
+  renderTabs();
+  const app = $('#app');
+  const keep = {}; app.querySelectorAll('[data-keep]').forEach(el => keep[el.dataset.keep] = [el.scrollTop, el.scrollLeft]);
+  app.classList.toggle('wide', state.tab === 'overview');
+  app.innerHTML = state.tab === 'setup' ? renderSetup() : renderOverview();
+  app.querySelectorAll('[data-keep]').forEach(el => { const k = keep[el.dataset.keep]; if (k) { el.scrollTop = k[0]; el.scrollLeft = k[1]; } });
+  if (key) {
+    const el = [...app.querySelectorAll('input,select')].find(e => keyOf(e) === key);
+    if (el) { el.focus(); if (el.select && el.classList.contains('sc')) el.select(); }
+  }
+}
+let rt = null;
+const requestRender = () => { clearTimeout(rt); rt = setTimeout(render, 0); };
+
+/* ---------- Instellingen ---------- */
+function renderSetup() {
+  syncPlayers();
+  const s = state, bos = [1, 3, 5, 7];
+  const opt = (v, cur, l) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`;
+  const rows = s.players.map((p, i) => `
+    <div class="prow">
+      <span class="pnum">${i + 1}</span>
+      <input type="text" data-pl="${i}" data-k="name" placeholder="Speler ${i + 1}" value="${esc(p.name)}">
+      <input type="text" data-pl="${i}" data-k="club" placeholder="Club (optioneel)" value="${esc(p.club)}">
+      <span class="mv"><button data-act="up" data-arg="${i}" ${i === 0 ? 'disabled' : ''} title="Hoger">▲</button><button data-act="down" data-arg="${i}" ${i === s.players.length - 1 ? 'disabled' : ''} title="Lager">▼</button></span>
+    </div>`).join('');
+  return `
+  <div class="two" style="grid-template-columns:1fr 1.4fr">
+  <section class="card">
+    <h2>Tornooi <span class="muted" style="font-weight:400">· geldt voor alle reeksen</span></h2>
+    <div class="grid2">
+      <label>Naam van het tornooi<input type="text" data-f="name" value="${esc(s.name)}"></label>
+      <label>Datum<input type="date" data-f="date" value="${esc(s.date)}"></label>
+    </div>
+  </section>
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Reeks</h2>
+      ${multi() ? '<button class="btn small ghost" data-act="delreeks" style="color:var(--red)">Reeks verwijderen</button>' : ''}</div>
+    <div class="grid3">
+      <label>Naam van de reeks<input type="text" data-f="rname" value="${esc(s.rname)}" placeholder="bv. -15 jaar, Senioren, E/D/NG"></label>
+      <label>Poulewedstrijden<select data-f="bestOfPoule">${bos.map(b => opt(b, s.bestOfPoule, `Best of ${b} (${need(b)} winnende ${need(b) === 1 ? 'set' : 'sets'})`)).join('')}</select></label>
+      <label>Eindtabel<select data-f="bestOfKO">${bos.map(b => opt(b, s.bestOfKO, `Best of ${b} (${need(b)} winnende ${need(b) === 1 ? 'set' : 'sets'})`)).join('')}</select></label>
+    </div>
+  </section>
+  </div>
+  <div class="two">
+    <section class="card">
+      <h2>Spelers</h2>
+      <div class="row">
+        <label>Aantal spelers<input type="number" min="2" max="256" data-f="numPlayers" value="${s.numPlayers}"></label>
+        <label>Aantal poules<input type="number" min="1" max="64" data-f="numPoules" value="${s.numPoules}"></label>
+        <label style="flex:2">Verdeling over de poules<select data-f="method">
+          ${opt('snake', s.method, 'Op volgorde (slangverdeling)')}
+          ${opt('heads', s.method, 'Reekshoofden vast, rest geloot')}
+          ${opt('random', s.method, 'Volledig geloot')}
+        </select></label>
+      </div>
+      <p class="hint">Zet de sterkste spelers bovenaan (pijltjes om te verschuiven). Die volgorde bepaalt de reekshoofden, zodat de sterkste spelers in verschillende poules terechtkomen.</p>
+      <div class="plist">${rows}</div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn small" data-act="paste">${ui.paste ? 'Plakken sluiten' : 'Lijst plakken…'}</button>
+        <button class="btn small ghost" data-act="clearnames">Namen wissen</button>
+      </div>
+      ${ui.paste ? `<div style="margin-top:10px">
+        <p class="hint" style="margin-top:0">Eén speler per regel. Club optioneel na een puntkomma of tab, bv. <i>Jan Peeters; TTC Lier</i>. Het aantal spelers past zich aan.</p>
+        <textarea id="pasteBox" placeholder="Jan Peeters; TTC Lier&#10;Els Maes&#10;…"></textarea>
+        <button class="btn primary small" data-act="pasteapply" style="margin-top:8px">Overnemen</button></div>` : ''}
+    </section>
+    <section class="card" id="preview">${renderPreview()}</section>
+  </div>`;
+}
+function renderPreview() {
+  const n = state.players.length, P = state.numPoules;
+  if (P < 1 || n < 2 * P) return `<h2>Poules</h2><p class="warn">Te weinig spelers: elke poule heeft minstens 2 spelers nodig. Voor ${P} poules zijn dat minstens ${2 * P} spelers.</p>`;
+  const groups = state.poules ? state.poules.map(p => p.ids) : distribute(state.players.map(p => p.id), P);
+  const locked = hasPouleResults();
+  const sizes = {}; groups.forEach(g => sizes[g.length] = (sizes[g.length] || 0) + 1);
+  const sizeTxt = Object.keys(sizes).sort((a, b) => b - a).map(k => `${sizes[k]} ${sizes[k] === 1 ? 'poule' : 'poules'} van ${k}`).join(' en ');
+  const nm = groups.reduce((t, g) => t + g.length * (g.length - 1) / 2, 0);
+  const maxPer = Math.max(...groups.map(g => g.length - 1));
+  const body = `<div class="prev-grid">${groups.map((g, i) => `<div class="prev-p"><b>Poule ${letter(i)}</b><ol>${g.map(id => `<li>${esc(pname(id))}</li>`).join('')}</ol></div>`).join('')}</div>`;
+  const drawn = state.method !== 'snake';
+  return `<h2>Poules</h2>
+    <div class="stats">
+      <div class="stat"><b>${n}</b><span>spelers</span></div>
+      <div class="stat"><b>${P}</b><span>${P === 1 ? 'poule' : 'poules'}</span></div>
+      <div class="stat"><b>${nm}</b><span>poulewedstrijden</span></div>
+      <div class="stat"><b>${maxPer}</b><span>wedstrijden per speler (max)</span></div>
+    </div>
+    <p class="hint">${sizeTxt}</p>
+    ${body}
+    ${locked
+      ? `<p class="warn">Er zijn al uitslagen ingevuld, dus de poules liggen vast. Namen en clubs aanpassen kan nog wel. Wijzigingen aan het aantal spelers, poules of de volgorde worden pas toegepast als je de poules opnieuw aanmaakt, en dat wist alle uitslagen.</p>
+         <button class="btn" data-act="makepoules">Poules opnieuw aanmaken</button>`
+      : `<p class="hint">De poules worden automatisch bijgewerkt bij elke wijziging aan de spelers of instellingen.${drawn ? ' De loting gebeurt opnieuw als het aantal spelers, poules of de volgorde verandert.' : ''}</p>`}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      ${drawn && !locked ? '<button class="btn" data-act="makepoules">Opnieuw loten</button>' : ''}
+      <button class="btn primary" data-tab="overview">Naar poules &amp; eindtabel →</button>
+    </div>`;
+}
+
+/* ---------- Poules ---------- */
+function koSetupCard() {
+  const ps = state.poules, bo = state.bestOfPoule;
+  const tot = ps.reduce((t, p) => t + p.matches.length, 0), done = ps.reduce((t, p) => t + p.matches.filter(m => decided(m, bo)).length, 0);
+  const maxSize = Math.max(...ps.map(p => p.ids.length));
+  const q = ps.reduce((t, p) => t + advOf(p), 0);
+  let size = 2; while (size < q) size *= 2;
+  const same = ps.every(p => advOf(p) === advOf(ps[0]));
+  return `<section class="card ko-setup" style="margin-top:16px;margin-bottom:0">
+    <h2>Instellingen eindtabel</h2>
+    <div class="row">
+      <label style="flex:none;width:170px">Door in elke poule<input type="number" min="1" max="${maxSize}" data-f="advance" value="${same ? advOf(ps[0]) : ''}" placeholder="verschilt"></label>
+      <label class="chk"><input type="checkbox" data-f="third" ${state.third ? 'checked' : ''}> Wedstrijd om de 3e plaats</label>
+    </div>
+    <p class="hint">Per poule aanpassen kan bovenaan elke poule${same ? '' : ` (nu: ${ps.map(p => p.letter + ' ' + advOf(p)).join(' · ')})`}.</p>
+    <p class="hint">${q} spelers door → tabel van ${size}${size > q ? ` met ${size - q} ${size - q === 1 ? 'vrijloting' : 'vrijlotingen'} voor de best geplaatsten` : ''}. Poulewinnaars treffen elkaar zo laat mogelijk, spelers uit dezelfde poule niet in de eerste ronde.</p>
+    <p class="hint" style="margin-bottom:0">De eindtabel wordt automatisch bijgewerkt bij elke uitslag of wijziging hierboven.</p>
+  </section>`;
+}
+function renderOverview() {
+  const ps = state.poules, bo = state.bestOfPoule, ko = state.ko;
+  const tot = ps.reduce((t, p) => t + p.matches.length, 0), done = ps.reduce((t, p) => t + p.matches.filter(m => decided(m, bo)).length, 0);
+  let right;
+  if (ko) {
+    const pd = podium();
+    const pod = pd ? `<div class="podium">
+      <div class="pod g"><div class="medal">1</div><div><div class="pn">${esc(pname(pd.ch))}</div><div class="pl">Winnaar</div></div></div>
+      <div class="pod s"><div class="medal">2</div><div><div class="pn">${esc(pname(pd.sec))}</div><div class="pl">Finalist</div></div></div>
+      ${pd.thirds.length ? `<div class="pod b"><div class="medal">3</div><div><div class="pn">${pd.thirds.map(id => esc(pname(id))).join(' & ')}</div><div class="pl">Derde plaats</div></div></div>` : ''}
+    </div>` : '';
+    right = `${pod}
+    ${state.poules.every(pouleDone) ? '' : '<p class="warn" style="margin:0 0 12px">Voorlopige eindtabel volgens de huidige poulestand. Namen in grijs kunnen nog wijzigen. Een wedstrijd kan je invullen zodra de poules van beide spelers afgewerkt zijn.</p>'}
+    <div class="bracket-wrap">${bracketHTML(false)}
+      ${ko.third ? `<div class="third-wrap"><div><h3 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Wedstrijd om de 3e plaats</h3>${koCard(ko.third, 0, 0, { third: true })}</div></div>` : ''}
+    </div>
+    <p class="hint">De winnaar schuift automatisch door. Wijzig je later een uitslag, dan wordt de volgende wedstrijd van die speler leeggemaakt.</p>
+    ${koSetupCard()}`;
+  } else {
+    right = `<div class="ko-empty">Duid minstens 2 spelers aan die doorgaan naar de eindtabel.</div>${koSetupCard()}`;
+  }
+  return `
+  <div class="toolbar">
+    <div><h2>${esc(state.rname)}</h2><span class="muted">Poules: ${done} van ${tot} wedstrijden gespeeld${ko ? ` · eindtabel: ${ko.q} spelers` : ''}</span></div>
+    <div class="tb-btns">
+      <button class="btn" data-act="printblank">Lege blaadjes</button>
+    </div>
+  </div>
+  <div class="ov">
+    <div class="ov-left">
+      <div class="col-h"><div><h2>Poules</h2><span class="muted">best of ${bo} · winst 2 ptn, verlies 1 pt</span></div>
+        <div class="tb-btns"><button class="btn small" data-act="printpsheets" data-arg="open">Blaadjes: nog te spelen</button><button class="btn small" data-act="printpsheets" data-arg="all">Alle blaadjes</button><button class="btn small" data-act="printpov" data-arg="all">Overzichten</button></div></div>
+      <div class="poules">${ps.map((p, pi) => renderPoule(p, pi, advOf(p))).join('')}</div>
+      <div class="legend"><span><i></i>Gaat door naar de eindtabel</span><span>Gelijke punten: onderling resultaat, dan setsaldo</span></div>
+    </div>
+    <div class="ov-right" data-keep="ovr">
+      <div class="col-h"><div><h2>Eindtabel</h2><span class="muted">${ko ? `rechtstreekse uitschakeling · best of ${state.bestOfKO}${state.poules.every(pouleDone) ? '' : ' · voorlopig'}` : 'nog geen spelers door'}</span></div>
+        ${ko ? `<div class="tb-btns"><button class="btn small" data-act="printksheets">Blaadjes: klaar om te spelen</button><button class="btn small" data-act="printko">Tabel afdrukken</button></div>` : ''}</div>
+      ${right}
+    </div>
+  </div>`;
+}
+function renderPoule(p, pi, adv) {
+  const bo = state.bestOfPoule, n = need(bo), st = standings(p);
+  const nd = p.matches.filter(m => decided(m, bo)).length;
+  const rows = st.map(r => `<tr class="${r.rank <= adv ? 'q' : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(pname(r.id))}</td><td>${r.pl}</td><td>${r.w}</td><td>${r.l}</td><td>${r.sw}–${r.sl}</td><td>${r.sw - r.sl > 0 ? '+' : ''}${r.sw - r.sl}</td><td><b>${r.pts}</b></td></tr>`).join('');
+  const ms = p.matches.map((m, mi) => {
+    const w = winnerOf(m, bo), bad = invalid(m, bo);
+    return `<div class="m ${bad ? 'bad' : ''} ${w ? 'done' : ''}" ${bad ? `title="Ongeldige uitslag: de winnaar moet ${n} sets hebben"` : ''}>
+      <span class="mnr">${m.id}</span>
+      <span class="pa ${w === m.a ? 'w' : ''}">${esc(pname(m.a))}</span>
+      <input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="p:${pi}:${mi}:a" value="${m.sa ?? ''}">
+      <span class="dash">–</span>
+      <input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="p:${pi}:${mi}:b" value="${m.sb ?? ''}">
+      <span class="pb ${w === m.b ? 'w' : ''}">${esc(pname(m.b))}</span>
+    </div>`;
+  }).join('');
+  return `<div class="poule">
+    <div class="poule-h"><div class="ttl"><span class="tag">${p.letter}</span><h3>Poule ${p.letter}</h3>${nd === p.matches.length ? '<span class="done-badge">Afgewerkt</span>' : `<span class="muted" style="margin-left:8px">${nd}/${p.matches.length}</span>`}</div>
+      <div style="display:flex;align-items:center"><label class="advsel" title="Aantal spelers van deze poule dat doorgaat naar de eindtabel">Door <select data-padv="${pi}">${Array.from({ length: p.ids.length + 1 }, (_, k) => `<option value="${k}" ${k === adv ? 'selected' : ''}>${k}</option>`).join('')}</select></label><button class="btn small ghost" data-act="printpsheets" data-arg="${pi}">Blaadjes</button><button class="btn small ghost" data-act="printpov" data-arg="${pi}">Overzicht</button></div></div>
+    <table class="st"><thead><tr><th>#</th><th class="nm">Speler</th><th title="Gespeeld">G</th><th title="Gewonnen">W</th><th title="Verloren">V</th><th>Sets</th><th title="Setsaldo">+/–</th><th title="Punten">Ptn</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="mlist">${ms}</div>
+  </div>`;
+}
+
+/* ---------- Eindtabel ---------- */
+function koCard(m, r, i, opts = {}) {
+  const ko = state.ko, bo = state.bestOfKO, n = need(bo), stat = opts.static;
+  const isThird = opts.third;
+  const w = isThird ? winnerOf(m, bo) : koWinner(m, r);
+  const both = m.a && m.b, bye = !isThird && r === 0 && !both;
+  const ref = isThird ? 't:0:0' : `k:${r}:${i}`;
+  const ph = side => {
+    if (isThird) { const sf = ko.rounds[ko.rounds.length - 2]; return 'Verliezer #' + (sf[side === 'a' ? 0 : 1].no ?? ''); }
+    if (r === 0) return 'vrij';
+    const src = ko.rounds[r - 1][2 * i + (side === 'a' ? 0 : 1)];
+    return src.no ? 'Winnaar #' + src.no : 'Nog onbekend';
+  };
+  const slot = side => {
+    const id = m[side], sv = side === 'a' ? m.sa : m.sb;
+    if (!id) return `<div class="kp ${r === 0 && !isThird ? 'bye' : 'tbd'}"><span class="nm">${ph(side)}</span></div>`;
+    const o = ko.origin[id] ? `<small>${ko.origin[id]}</small>` : '';
+    const inp = both && playable(m) ? (stat ? `<span class="sv">${sv ?? ''}</span>` : `<input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="${ref}:${side}" value="${sv ?? ''}">`) : '';
+    return `<div class="kp ${w === id && both ? 'win' : ''} ${w && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}"><span class="nm">${esc(pname(id))}${o}</span>${inp}</div>`;
+  };
+  const bad = both && invalid(m, bo);
+  const label = bye ? 'Vrijloting' : (m.no ? '#' + m.no : '');
+  return `<div class="km ${w && both ? 'done' : ''} ${bye ? 'byem' : ''} ${bad ? 'bad' : ''}" ${bad ? `title="Ongeldige uitslag: de winnaar moet ${n} sets hebben"` : ''}>
+    <div class="km-h"><span>${label}</span><span>${isThird ? '3e plaats' : ''}</span></div>${slot('a')}${slot('b')}</div>`;
+}
+function bracketHTML(stat) {
+  const ko = state.ko;
+  return `<div class="bracket">${ko.rounds.map((rd, r) => `<div class="round"><h3>${roundName(rd.length)}</h3><div class="slots">${rd.map((m, i) => koCard(m, r, i, { static: stat })).join('')}</div></div>`).join('')}</div>`;
+}
+function podium() {
+  const ko = state.ko, bo = state.bestOfKO, fin = ko.rounds[ko.rounds.length - 1][0];
+  const ch = winnerOf(fin, bo); if (!ch) return null;
+  const sec = ch === fin.a ? fin.b : fin.a;
+  let thirds = [];
+  if (ko.third) { const t = winnerOf(ko.third, bo); if (t) thirds = [t]; }
+  else if (ko.rounds.length >= 2) thirds = ko.rounds[ko.rounds.length - 2].map(koLoser).filter(Boolean);
+  return { ch, sec, thirds };
+}
+
+/* ================= Afdrukken ================= */
+function sheetHTML(o) {
+  const bo = o.bo, n = need(bo);
+  const cols = Array.from({ length: bo }, (_, i) => `<th>Set ${i + 1}</th>`).join('');
+  const cells = '<td></td>'.repeat(bo);
+  const pl = (name, sub) => `<td class="pn">${name ? esc(name) : '&nbsp;'}${sub ? `<small>${esc(sub)}</small>` : ''}</td>`;
+  return `<div class="sheet">
+    <div class="sh-top"><div><div class="sh-t">${esc(fullTitle())}</div><div class="sh-d">${fmtDate(state.date)}</div></div><div class="sh-nr">${esc(o.nr || '#____')}</div></div>
+    <div class="sh-meta"><span><b>${esc(o.stage)}</b></span><span>Best of ${bo} · ${n} winnende ${n === 1 ? 'set' : 'sets'}</span><span>Tafel: ______</span></div>
+    <table class="sh-tab"><thead><tr><th style="width:38%">Speler</th>${cols}<th class="tot">Sets</th></tr></thead>
+      <tbody><tr>${pl(o.a, o.aSub)}${cells}<td class="tot"></td></tr><tr>${pl(o.b, o.bSub)}${cells}<td class="tot"></td></tr></tbody></table>
+    <div class="sh-foot"><div>Winnaar:<span class="ln"></span></div><div>Handtekening scheidsrechter:<span class="ln"></span></div></div>
+  </div>`;
+}
+function pagesHTML(sheets) {
+  const per = 4; let out = '';
+  for (let i = 0; i < sheets.length; i += per) {
+    const chunk = sheets.slice(i, i + per);
+    while (chunk.length < per) chunk.push('<div></div>');
+    out += `<div class="ppage per${per}">${chunk.join('')}</div>`;
+  }
+  return out;
+}
+function doPrint(html, landscape) {
+  const pa = $('#print-area'); pa.innerHTML = html;
+  let st = null;
+  if (landscape) { st = document.createElement('style'); st.textContent = '@page{size:A4 landscape;margin:10mm}'; document.head.appendChild(st); }
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => { pa.innerHTML = ''; if (st) st.remove(); }, 400);
+  }, 50);
+}
+const subOf = id => { const c = pinfo(id).club; return c || ''; };
+function printPouleSheets(arg) {
+  const bo = state.bestOfPoule, sheets = [];
+  state.poules.forEach((p, pi) => {
+    if (arg !== 'all' && arg !== 'open' && +arg !== pi) return;
+    p.matches.forEach(m => {
+      if (arg === 'open' && decided(m, bo)) return;
+      sheets.push(sheetHTML({ bo, nr: m.id, stage: `Poule ${p.letter} · ronde ${m.round}`, a: pname(m.a), b: pname(m.b), aSub: subOf(m.a), bSub: subOf(m.b) }));
+    });
+  });
+  if (!sheets.length) { alert('Er zijn geen wedstrijden meer te spelen.'); return; }
+  doPrint(pagesHTML(sheets));
+}
+function pouleOverviewHTML(p) {
+  const bo = state.bestOfPoule, st = standings(p), done = pouleDone(p), any = p.matches.some(m => decided(m, bo));
+  const R = Object.fromEntries(st.map(r => [r.id, r]));
+  const find = (x, y) => p.matches.find(m => (m.a === x && m.b === y) || (m.a === y && m.b === x));
+  const head = p.ids.map((_, j) => `<th>${j + 1}</th>`).join('');
+  const rows = p.ids.map((id, i) => {
+    const cells = p.ids.map((id2, j) => {
+      if (i === j) return '<td class="x"></td>';
+      const m = find(id, id2); if (!m || !decided(m, bo)) return '<td></td>';
+      return `<td>${m.a === id ? m.sa + '–' + m.sb : m.sb + '–' + m.sa}</td>`;
+    }).join('');
+    const r = R[id];
+    return `<tr><th>${i + 1}</th><td class="nm">${esc(pname(id))}</td>${cells}<td>${any ? r.pts : ''}</td><td>${any ? r.sw + '–' + r.sl : ''}</td><td><b>${done ? r.rank : ''}</b></td></tr>`;
+  }).join('');
+  const sched = p.matches.map(m => `<tr><td style="width:14mm"><b>${m.id}</b></td><td style="width:16mm">Ronde ${m.round}</td><td>${esc(pname(m.a))} – ${esc(pname(m.b))}</td><td style="width:28mm;text-align:center">${decided(m, bo) ? m.sa + ' – ' + m.sb : ''}</td><td style="width:22mm">Tafel</td></tr>`).join('');
+  return `<div class="pv"><h1>${esc(fullTitle())}</h1><div class="sub">${fmtDate(state.date)} · best of ${bo} · winst 2 punten, verlies 1 punt</div>
+    <h2><span>${p.letter}</span> Poule ${p.letter}</h2>
+    <div class="pv-body"><table class="cross"><thead><tr><th style="width:9mm">#</th><th style="width:52mm;text-align:left">Speler</th>${head}<th style="width:14mm">Ptn</th><th style="width:18mm">Sets</th><th style="width:14mm">Plaats</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="sched"><thead><tr><th>Nr</th><th>Ronde</th><th>Wedstrijd</th><th>Uitslag</th><th>Tafel</th></tr></thead><tbody>${sched}</tbody></table></div></div>`;
+}
+function printPouleOverview(arg) {
+  const ps = arg === 'all' ? state.poules : [state.poules[+arg]];
+  const per = 4;
+  // grotere poules worden verkleind zodat ze in een kwart van een A4 passen
+  const cell = p => {
+    const n = p.ids.length, m = p.matches.length;
+    const h = 17 + (n + 1) * 6.5 + 3 + (m + 1) * 5.4, w = 50 + 9 * n;
+    const z = Math.min(1, 126 / h, 85 / w);
+    const html = pouleOverviewHTML(p);
+    return html.replace('<div class="pv">', `<div class="pv"><div style="zoom:${z.toFixed(3)}">`).slice(0, -6) + '</div></div>';
+  };
+  let out = '';
+  for (let i = 0; i < ps.length; i += per) {
+    const cells = ps.slice(i, i + per).map(cell);
+    while (cells.length < per) cells.push('<div></div>');
+    out += `<div class="ppage ov${per}">${cells.join('')}</div>`;
+  }
+  doPrint(out);
+}
+function printKOSheets() {
+  const ko = state.ko, bo = state.bestOfKO, sheets = [];
+  const add = (m, stage) => { if (playable(m) && !decided(m, bo)) sheets.push(sheetHTML({ bo, nr: '#' + m.no, stage, a: pname(m.a), b: pname(m.b), aSub: [ko.origin[m.a], subOf(m.a)].filter(Boolean).join(' · '), bSub: [ko.origin[m.b], subOf(m.b)].filter(Boolean).join(' · ') })); };
+  ko.rounds.forEach(rd => rd.forEach(m => add(m, roundName(rd.length))));
+  if (ko.third) add(ko.third, 'Wedstrijd om de 3e plaats');
+  if (!sheets.length) { alert('Er zijn op dit moment geen wedstrijden waarvan beide spelers gekend zijn en die nog gespeeld moeten worden.'); return; }
+  doPrint(pagesHTML(sheets));
+}
+function printBlank() {
+  const per = 4, bo = state.ko ? state.bestOfKO : state.bestOfPoule;
+  doPrint(pagesHTML(Array.from({ length: per }, () => sheetHTML({ bo, nr: '', stage: '______________________', a: '', b: '' }))));
+}
+function printKO() {
+  const ko = state.ko, rounds = ko.rounds.length, first = ko.rounds[0].length;
+  const z = Math.min(1, 1000 / (rounds * 205), 640 / (first * 66 + 40));
+  const third = ko.third ? `<div style="margin-top:14px"><b style="font-size:10pt">Wedstrijd om de 3e plaats</b><div style="width:185px;margin-top:4px">${koCard(ko.third, 0, 0, { third: true, static: true })}</div></div>` : '';
+  doPrint(`<div class="pk"><h1>${esc(fullTitle())}</h1><div class="sub">${fmtDate(state.date)} · eindtabel · best of ${state.bestOfKO}</div><div style="zoom:${z.toFixed(3)}">${bracketHTML(true)}${third}</div></div>`, true);
+}
+
+/* ================= Gebeurtenissen ================= */
+const NUMF = ['numPlayers', 'numPoules', 'bestOfPoule', 'bestOfKO', 'advance', 'perPage'];
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.pl != null) {
+    state.players[+el.dataset.pl][el.dataset.k] = el.value; save();
+    const pv = $('#preview'); if (pv) pv.innerHTML = renderPreview();
+  } else if (el.dataset.f === 'name' || el.dataset.f === 'date' || el.dataset.f === 'rname') {
+    state[el.dataset.f] = el.value; save(); renderTabs();
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'importFile') return importFile(el);
+  if (el.dataset.f && el.dataset.f !== 'name' && el.dataset.f !== 'date' && el.dataset.f !== 'rname') {
+    const f = el.dataset.f;
+    let v = el.type === 'checkbox' ? el.checked : NUMF.includes(f) ? (parseInt(el.value, 10) || 0) : el.value;
+    if (f === 'numPoules') v = clamp(v, 1, 64);
+    if (f === 'advance' && state.poules) { v = clamp(v, 1, Math.max(...state.poules.map(p => p.ids.length))); state.poules.forEach(p => p.advance = Math.min(v, p.ids.length)); }
+    state[f] = v;
+    if (f === 'bestOfKO') resolveKO();
+    if (['advance', 'third', 'bestOfPoule'].includes(f)) autoKO();
+    syncPlayers();
+    if (['numPlayers', 'numPoules', 'method'].includes(f)) autoPoules();
+    save(); requestRender();
+  } else if (el.dataset.padv != null) {
+    const p = state.poules[+el.dataset.padv]; p.advance = clamp(parseInt(el.value, 10) || 0, 0, p.ids.length);
+    autoKO(); save(); requestRender();
+  } else if (el.dataset.ref) {
+    const [k, a, b, side] = el.dataset.ref.split(':');
+    const raw = el.value.trim();
+    const v = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
+    const m = k === 'p' ? state.poules[+a].matches[+b] : k === 't' ? state.ko.third : state.ko.rounds[+a][+b];
+    m[side === 'a' ? 'sa' : 'sb'] = v;
+    if (k !== 'p') resolveKO(); else autoKO();
+    save(); requestRender();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('sc')) {
+    const all = [...document.querySelectorAll('input.sc')], i = all.indexOf(e.target);
+    e.preventDefault(); (all[i + 1] || e.target).focus(); if (all[i + 1]) all[i + 1].select();
+  }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
+  if (t.dataset.tab) { state.tab = t.dataset.tab; save(); render(); window.scrollTo(0, 0); return; }
+  const act = t.dataset.act, arg = t.dataset.arg;
+  switch (act) {
+    case 'up': case 'down': {
+      const i = +arg, j = act === 'up' ? i - 1 : i + 1, P = state.players;
+      if (j < 0 || j >= P.length) return;
+      [P[i], P[j]] = [P[j], P[i]]; if (state.method !== 'random') autoPoules(); save(); render(); break;
+    }
+    case 'paste': ui.paste = !ui.paste; render(); if (ui.paste) $('#pasteBox')?.focus(); break;
+    case 'pasteapply': {
+      const lines = ($('#pasteBox').value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) { alert('Geef minstens 2 spelers in, één per regel.'); return; }
+      state.players = lines.slice(0, 256).map((l, i) => {
+        const [name, club] = l.split(/\t|;/).map(s => s.trim());
+        const old = state.players[i];
+        return { id: old ? old.id : uid(), name: name || '', club: club || '' };
+      });
+      state.numPlayers = state.players.length; ui.paste = false; autoPoules(); save(); render(); break;
+    }
+    case 'clearnames': if (confirm('Alle namen en clubs wissen?')) { state.players.forEach(p => { p.name = ''; p.club = ''; }); save(); render(); } break;
+    case 'makepoules': makePoules(); break;
+    case 'reeks': root.cur = +arg; ui.paste = false; save(); render(); window.scrollTo(0, 0); break;
+    case 'addreeks': {
+      const cur = state, r = defaultReeks(root.reeksen.length + 1);
+      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third;
+      root.reeksen.push(r); root.cur = root.reeksen.length - 1; syncPlayers(); autoPoules(); save(); render();
+      setTimeout(() => { const el = $('[data-f=rname]'); if (el) { el.focus(); el.select(); } }, 0);
+      break;
+    }
+    case 'delreeks':
+      if (!multi()) return;
+      if (confirm(`Reeks "${state.rname}" met alle spelers en uitslagen verwijderen?`)) {
+        root.reeksen.splice(root.cur, 1); root.cur = clamp(root.cur, 0, root.reeksen.length - 1); save(); render();
+      }
+      break;
+    case 'printpsheets': printPouleSheets(arg); break;
+    case 'printpov': printPouleOverview(arg); break;
+    case 'printksheets': printKOSheets(); break;
+    case 'printblank': printBlank(); break;
+    case 'printko': printKO(); break;
+    case 'export': {
+      const blob = new Blob([JSON.stringify(root, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (state.name || 'tornooi').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '-' + (state.date || todayISO()) + '.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); break;
+    }
+    case 'import': $('#importFile').click(); break;
+    case 'reset':
+      if (confirm('Een nieuw tornooi starten? Alle spelers en uitslagen van het huidige tornooi worden gewist. Tip: bewaar eerst met "Opslaan als bestand".')) {
+        root = defaultRoot(); initAll(); save(); render();
+      }
+      break;
+  }
+});
+function importFile(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const obj = JSON.parse(r.result);
+      if (!obj || !(Array.isArray(obj.players) || Array.isArray(obj.reeksen))) throw new Error();
+      root = fromSaved(obj); initAll(); save(); render();
+    } catch (e) { alert('Dit bestand kon niet gelezen worden als tornooi.'); }
+    input.value = '';
+  };
+  r.readAsText(f);
+}
+
+initAll();
+render();
+</script>
+</body>
+</html>
