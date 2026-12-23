@@ -109,6 +109,11 @@ table.st td.rk{font-weight:700;width:34px}
 .mlist{padding:8px 10px 12px}
 .m{display:grid;grid-template-columns:34px 1fr 42px 10px 42px 1fr;gap:6px;align-items:center;padding:4px 6px;border-radius:7px}
 .m:hover{background:var(--soft)}
+.hc{display:inline-block;font-size:11px;font-weight:800;color:#5d3b00;background:#ffe8a3;border-radius:6px;padding:0 5px;margin:0 5px;vertical-align:1px}
+.sh-tab .hcc{width:11%;font-weight:800;font-size:1.1em}
+.sh-tab th.hcc{font-size:.8em}
+.sh-hc{font-size:.95em}
+.cross td.cl{text-align:left;font-size:9pt;width:34mm}
 .m .ump{grid-column:2 / -1;font-size:12px;color:var(--muted);margin-top:-2px;display:flex;align-items:center;gap:4px}
 .m .ump select{border:0;background:transparent;padding:1px 2px;font-size:12px;color:var(--ink);font-weight:600;cursor:pointer;border-radius:4px}
 .m .ump select:hover{background:#e9edf1}
@@ -340,7 +345,7 @@ const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); 
 const ROOT_KEYS = new Set(['name', 'date', 'perPage', 'perPageV', 'methodV', 'reeksen', 'cur']);
 function defaultReeks(n) {
   return { rname: 'Reeks ' + n, numPlayers: 8, numPoules: 2, bestOfPoule: 5, bestOfKO: 5,
-    method: 'block', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true, koMode: 'single', swissRounds: 0, kingRounds: 0 };
+    method: 'block', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true, koMode: 'single', swissRounds: 0, kingRounds: 0, hcp: 'off', hcpPer: 1, hcpMax: 0 };
 }
 function defaultRoot() { return { name: 'Tafeltennistornooi', date: todayISO(), perPage: 4, perPageV: 2, methodV: 2, reeksen: [defaultReeks(1)], cur: 0 }; }
 function fromSaved(o) {
@@ -384,7 +389,7 @@ function displayModel() {
         return {
           letter: p.letter, done: pouleDone(p), played: p.matches.filter(m => decided(m, bo)).length, total: p.matches.length,
           rows: st.map(r => ({ rank: r.rank, name: pname(r.id), klass: pinfo(r.id).klass, club: pinfo(r.id).club, pl: r.pl, w: r.w, l: r.l, sw: r.sw, sl: r.sl, pts: r.pts, q: r.rank <= adv })),
-          matches: p.matches.map((m, i) => ({ id: m.id, round: m.round, a: pname(m.a), b: pname(m.b), sa: m.sa, sb: m.sb, done: decided(m, bo), wa: decided(m, bo) && m.sa > m.sb, ump: um[i] ? pname(um[i]) : '' }))
+          matches: p.matches.map((m, i) => ({ id: m.id, round: m.round, a: pname(m.a), b: pname(m.b), hc: (v => v ? { side: v.to === m.a ? 'a' : 'b', pts: v.pts } : null)(voorgift(m.a, m.b)), sa: m.sa, sb: m.sb, done: decided(m, bo), wa: decided(m, bo) && m.sa > m.sb, ump: um[i] ? pname(um[i]) : '' }))
         };
       });
       if (state.ko) {
@@ -863,7 +868,7 @@ function swissBoard(stat) {
         const slot = side => {
           const id = m[side], sv = side === 'a' ? m.sa : m.sb;
           const inp = !ok ? '' : stat ? `<span class="sv">${sv ?? ''}</span>` : `<input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="s:${r}:${i}:${side}" value="${sv ?? ''}">`;
-          return `<div class="kp ${w === id ? 'win' : ''} ${w && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}"><span class="nm">${nm(id)}</span>${inp}</div>`;
+          return `<div class="kp ${w === id ? 'win' : ''} ${w && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}"><span class="nm">${nm(id)}</span>${hcpTag(m, id)}${inp}</div>`;
         };
         body += `<div class="km ${w && both ? 'done' : ''} ${bad ? 'bad' : ''}" ${bad ? `title="Ongeldige uitslag: de winnaar moet ${n} sets hebben"` : ''}>
           <div class="km-h"><span>#${m.no}</span><span>${r > 0 ? `${before[m.a]}–${before[m.b]} W` : ''}</span></div>${slot('a')}${slot('b')}</div>`;
@@ -973,7 +978,7 @@ function kingBoard(stat) {
         const slot = side => {
           const id = m[side], sv = side === 'a' ? m.sa : m.sb;
           const inp = !ok ? '' : stat ? `<span class="sv">${sv ?? ''}</span>` : `<input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="c:${r}:${i}:${side}" value="${sv ?? ''}">`;
-          return `<div class="kp ${w === id ? 'win' : ''} ${w && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}">${move(id)}<span class="nm">${nm(id)}</span>${inp}</div>`;
+          return `<div class="kp ${w === id ? 'win' : ''} ${w && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}">${move(id)}<span class="nm">${nm(id)}</span>${hcpTag(m, id)}${inp}</div>`;
         };
         body += `<div class="km ${i === 0 ? 'kingt' : ''} ${w ? 'done' : ''} ${bad ? 'bad' : ''}" ${bad ? `title="Ongeldige uitslag: de winnaar moet ${n} sets hebben"` : ''}>
           <div class="km-h"><span>${tableName(i, T)}</span><span>#${m.no}</span></div>${slot('a')}${slot('b')}</div>`;
@@ -1061,6 +1066,14 @@ function renderSetup() {
       <label>Poulewedstrijden<select data-f="bestOfPoule">${bos.map(b => opt(b, s.bestOfPoule, `Best of ${b} (${need(b)} winnende ${need(b) === 1 ? 'set' : 'sets'})`)).join('')}</select></label>
       <label>Eindtabel<select data-f="bestOfKO">${bos.map(b => opt(b, s.bestOfKO, `Best of ${b} (${need(b)} winnende ${need(b) === 1 ? 'set' : 'sets'})`)).join('')}</select></label>
     </div>
+    <div class="row" style="margin-top:12px;align-items:flex-end">
+      <label style="flex:2">Voorgift<select data-f="hcp">
+        <option value="off" ${s.hcp !== 'on' ? 'selected' : ''}>Geen voorgift</option>
+        <option value="on" ${s.hcp === 'on' ? 'selected' : ''}>Volgens verschil in klassement (Sporta / VTTL)</option></select></label>
+      ${s.hcp === 'on' ? `<label style="flex:1">Punten per klassementstrap<input type="number" min="0.5" max="5" step="0.5" data-f="hcpPer" value="${s.hcpPer || 1}"></label>
+      <label style="flex:1">Maximum<input type="number" min="0" max="21" data-f="hcpMax" value="${s.hcpMax || ''}" placeholder="geen"></label>` : ''}
+    </div>
+    ${s.hcp === 'on' ? `<p class="hint" style="margin-bottom:0">De zwakste speler begint elke set met een voorsprong van het aantal klassementstrappen verschil (A, B0, B2, B4, B6, C0 … E6, F/NG) × punten per trap. Voorbeeld: C2 tegen D2 = 4 trappen = +${Math.min(4 * (s.hcpPer || 1), s.hcpMax || 99)}. Vul bij elke speler het klassement in.${hcpMissing() ? ' <b style="color:#8a3a0a">Niet alle spelers hebben een (gekend) klassement: tussen hen geldt geen voorgift.</b>' : ''}</p>` : ''}
     <label class="chk" style="flex-direction:row;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" data-f="umpires" ${s.umpires !== false ? 'checked' : ''}> Scheidsrechters aanduiden in de poules <span class="muted" style="font-weight:400">(een speler uit de poule die zelf niet speelt)</span></label>
   </section>
   </div>
@@ -1213,11 +1226,11 @@ function renderPoule(p, pi, adv) {
       ${m.umpSet ? '<option value="">↺ automatisch</option>' : ''}</select>${m.umpSet ? '<span class="man">manueel</span>' : ''}</div>` : '';
     return `<div class="m ${bad ? 'bad' : ''} ${w ? 'done' : ''}" ${bad ? `title="Ongeldige uitslag: de winnaar moet ${n} sets hebben"` : ''}>
       <span class="mnr">${m.id}</span>
-      <span class="pa ${w === m.a ? 'w' : ''}">${esc(pname(m.a))}</span>
+      <span class="pa ${w === m.a ? 'w' : ''}">${hcpTag(m, m.a)}${esc(pname(m.a))}</span>
       <input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="p:${pi}:${mi}:a" value="${m.sa ?? ''}">
       <span class="dash">–</span>
       <input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="p:${pi}:${mi}:b" value="${m.sb ?? ''}">
-      <span class="pb ${w === m.b ? 'w' : ''}">${esc(pname(m.b))}</span>
+      <span class="pb ${w === m.b ? 'w' : ''}">${esc(pname(m.b))}${hcpTag(m, m.b)}</span>
       ${uSel}
     </div>`;
   }).join('');
@@ -1249,7 +1262,7 @@ function koCard(bi, r, i, opts = {}) {
     if (!id) return `<div class="kp ${id === '' ? 'bye' : 'tbd'}"><span class="nm">${ph(side)}</span></div>`;
     const o = ko.origin[id] ? `<small>${ko.origin[id]}</small>` : '';
     const inp = both && playable(m) ? (stat ? `<span class="sv">${sv ?? ''}</span>` : `<input class="sc" type="number" inputmode="numeric" min="0" max="${n}" data-ref="${ref}:${side}" value="${sv ?? ''}">`) : '';
-    return `<div class="kp ${w === id && both ? 'win' : ''} ${w && both && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}"><span class="nm">${esc(pname(id))}${o}</span>${inp}</div>`;
+    return `<div class="kp ${w === id && both ? 'win' : ''} ${w && both && w !== id ? 'lose' : ''} ${playerReady(id) ? '' : 'prov'}"><span class="nm">${esc(pname(id))}${o}</span>${hcpTag(m, id)}${inp}</div>`;
   };
   const bad = both && invalid(m, bo);
   const fin = r === br.rounds.length - 1;
@@ -1301,11 +1314,14 @@ function sheetHTML(o) {
   const cols = Array.from({ length: bo }, (_, i) => `<th>Set ${i + 1}</th>`).join('');
   const cells = '<td></td>'.repeat(bo);
   const pl = (name, sub) => `<td class="pn">${name ? esc(name) : '&nbsp;'}${sub ? `<small>${esc(sub)}</small>` : ''}</td>`;
+  const hc = o.hcp !== undefined;
+  const hcCell = v => hc ? `<td class="hcc">${v ? '+' + v : ''}</td>` : '';
   return `<div class="sheet">
     <div class="sh-top"><div><div class="sh-t">${esc(fullTitle())}</div><div class="sh-d">${fmtDate(state.date)}</div></div><div class="sh-nr">${esc(o.nr || '#____')}</div></div>
     <div class="sh-meta"><span><b>${esc(o.stage)}</b></span><span>Best of ${bo} · ${n} winnende ${n === 1 ? 'set' : 'sets'}</span><span>Tafel: ${o.table ? `<b>${esc(o.table)}</b>` : '______'}</span></div>
-    <table class="sh-tab"><thead><tr><th style="width:38%">Speler</th>${cols}<th class="tot">Sets</th></tr></thead>
-      <tbody><tr>${pl(o.a, o.aSub)}${cells}<td class="tot"></td></tr><tr>${pl(o.b, o.bSub)}${cells}<td class="tot"></td></tr></tbody></table>
+    <table class="sh-tab"><thead><tr><th style="width:38%">Speler</th>${hc ? '<th class="hcc" title="Voorgift per set">Voorgift</th>' : ''}${cols}<th class="tot">Sets</th></tr></thead>
+      <tbody><tr>${pl(o.a, o.aSub)}${hcCell(o.hcp && o.hcp.side === 'a' ? o.hcp.pts : 0)}${cells}<td class="tot"></td></tr><tr>${pl(o.b, o.bSub)}${hcCell(o.hcp && o.hcp.side === 'b' ? o.hcp.pts : 0)}${cells}<td class="tot"></td></tr></tbody></table>
+    ${hc && o.hcp ? `<div class="sh-hc">Voorgift: <b>${esc(o.hcp.side === 'a' ? o.a : o.b)}</b> begint elke set met <b>${o.hcp.pts}</b> ${o.hcp.pts === 1 ? 'punt' : 'punten'} voorsprong (${o.hcp.pts}–0).</div>` : ''}
     <div class="sh-foot"><div>Winnaar:<span class="ln"></span></div>${o.ump === false ? '' : `<div>Scheidsrechter:${o.ump ? `<b class="umpn">${esc(o.ump)}</b>` : '<span class="ln"></span>'}</div>`}</div>
   </div>`;
 }
@@ -1327,6 +1343,31 @@ function doPrint(html, landscape) {
     setTimeout(() => { pa.innerHTML = ''; if (st) st.remove(); }, 400);
   }, 50);
 }
+/* ---------- Voorgift ----------
+   Zwakkere speler krijgt per set een voorsprong: aantal klassementstrappen verschil × punten per trap (eventueel met een maximum).
+   Ladder: A, B0, B2, B4, B6, C0 … E6, en als laagste F (Sporta) of NG/NC (VTTL). */
+const LADDER = ['A', 'B0', 'B2', 'B4', 'B6', 'C0', 'C2', 'C4', 'C6', 'D0', 'D2', 'D4', 'D6', 'E0', 'E2', 'E4', 'E6'];
+function klassIdx(k) {
+  k = (k || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!k) return null;
+  if (/^A\d*$/.test(k)) return 0;
+  if (k === 'F' || k === 'NG' || k === 'NC') return LADDER.length;
+  const i = LADDER.indexOf(k);
+  return i < 0 ? null : i;
+}
+// { to: id van de speler die voorgift krijgt, pts } of null
+function voorgift(a, b) {
+  if (state.hcp !== 'on' || !a || !b) return null;
+  const ia = klassIdx(pinfo(a).klass), ib = klassIdx(pinfo(b).klass);
+  if (ia == null || ib == null || ia === ib) return null;
+  let pts = Math.abs(ia - ib) * (Number(state.hcpPer) || 1);
+  if (state.hcpMax > 0) pts = Math.min(pts, state.hcpMax);
+  pts = Math.round(pts);
+  return pts > 0 ? { to: ia > ib ? a : b, pts } : null;
+}
+const hcpTag = (m, id) => { const v = voorgift(m.a, m.b); return v && v.to === id ? `<span class="hc" title="Voorgift: begint elke set met ${v.pts} ${v.pts === 1 ? 'punt' : 'punten'} voorsprong">+${v.pts}</span>` : ''; };
+const hcpMissing = () => state.hcp === 'on' && state.players.some(p => !isPh(p) && klassIdx(p.klass) == null);
+const hcpFor = m => { if (state.hcp !== 'on') return undefined; const v = voorgift(m.a, m.b); return v ? { side: v.to === m.a ? 'a' : 'b', pts: v.pts } : null; };
 const subOf = id => { const i = pinfo(id); return [i.club, i.klass].filter(Boolean).join(' · '); };
 function printPouleSheets(arg) {
   const bo = state.bestOfPoule, sheets = [];
@@ -1335,13 +1376,14 @@ function printPouleSheets(arg) {
     const um = umpires(p);
     p.matches.forEach((m, mi) => {
       if (arg === 'open' && decided(m, bo)) return;
-      sheets.push(sheetHTML({ bo, nr: m.id, stage: `Poule ${p.letter} · ronde ${m.round}`, a: pname(m.a), b: pname(m.b), aSub: subOf(m.a), bSub: subOf(m.b), ump: state.umpires === false ? false : (um[mi] ? pname(um[mi]) : '') }));
+      sheets.push(sheetHTML({ bo, nr: m.id, stage: `Poule ${p.letter} · ronde ${m.round}`, a: pname(m.a), b: pname(m.b), aSub: subOf(m.a), bSub: subOf(m.b), hcp: hcpFor(m), ump: state.umpires === false ? false : (um[mi] ? pname(um[mi]) : '') }));
     });
   });
   if (!sheets.length) { alert('Er zijn geen wedstrijden meer te spelen.'); return; }
   doPrint(pagesHTML(sheets));
 }
 function pouleOverviewHTML(p) {
+  const hasClub = p.ids.some(id => pinfo(id).club);
   const bo = state.bestOfPoule, st = standings(p), done = pouleDone(p), any = p.matches.some(m => decided(m, bo));
   const R = Object.fromEntries(st.map(r => [r.id, r]));
   const find = (x, y) => p.matches.find(m => (m.a === x && m.b === y) || (m.a === y && m.b === x));
@@ -1353,33 +1395,18 @@ function pouleOverviewHTML(p) {
       return `<td>${m.a === id ? m.sa + '–' + m.sb : m.sb + '–' + m.sa}</td>`;
     }).join('');
     const r = R[id];
-    return `<tr><th>${i + 1}</th><td class="nm">${esc(pname(id))}${pinfo(id).klass ? ` <small>(${esc(pinfo(id).klass)})</small>` : ''}</td>${cells}<td>${any ? r.pts : ''}</td><td>${any ? r.sw + '–' + r.sl : ''}</td><td><b>${done ? r.rank : ''}</b></td></tr>`;
+    return `<tr><th>${i + 1}</th><td class="nm">${esc(pname(id))}${pinfo(id).klass ? ` <small>(${esc(pinfo(id).klass)})</small>` : ''}</td>${hasClub ? `<td class="cl">${esc(pinfo(id).club)}</td>` : ''}${cells}<td>${any ? r.pts : ''}</td><td>${any ? r.sw + '–' + r.sl : ''}</td><td><b>${done ? r.rank : ''}</b></td></tr>`;
   }).join('');
   const um = umpires(p), su = state.umpires !== false;
-  const sched = p.matches.map((m, mi) => `<tr><td style="width:14mm"><b>${m.id}</b></td><td style="width:13mm;text-align:center">${m.round}</td><td>${esc(pname(m.a))} – ${esc(pname(m.b))}</td>${su ? `<td>${um[mi] ? esc(pname(um[mi])) : ''}</td>` : ''}<td style="width:28mm;text-align:center">${decided(m, bo) ? m.sa + ' – ' + m.sb : ''}</td><td style="width:14mm"></td></tr>`).join('');
+  const sched = p.matches.map((m, mi) => `<tr><td style="width:14mm"><b>${m.id}</b></td><td style="width:13mm;text-align:center">${m.round}</td><td>${esc(pname(m.a))}${(v => v && v.to === m.a ? ` <b>(+${v.pts})</b>` : '')(voorgift(m.a, m.b))} – ${esc(pname(m.b))}${(v => v && v.to === m.b ? ` <b>(+${v.pts})</b>` : '')(voorgift(m.a, m.b))}</td>${su ? `<td>${um[mi] ? esc(pname(um[mi])) : ''}</td>` : ''}<td style="width:28mm;text-align:center">${decided(m, bo) ? m.sa + ' – ' + m.sb : ''}</td><td style="width:14mm"></td></tr>`).join('');
   return `<div class="pv"><h1>${esc(fullTitle())}</h1><div class="sub">${fmtDate(state.date)} · best of ${bo} · winst 2 punten, verlies 1 punt</div>
     <h2><span>${p.letter}</span> Poule ${p.letter}</h2>
-    <div class="pv-body"><table class="cross"><thead><tr><th style="width:9mm">#</th><th style="width:52mm;text-align:left">Speler</th>${head}<th style="width:14mm">Ptn</th><th style="width:18mm">Sets</th><th style="width:14mm">Plaats</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="pv-body"><table class="cross"><thead><tr><th style="width:9mm">#</th><th style="width:52mm;text-align:left">Speler</th>${hasClub ? '<th style="width:34mm;text-align:left">Club</th>' : ''}${head}<th style="width:14mm">Ptn</th><th style="width:18mm">Sets</th><th style="width:14mm">Plaats</th></tr></thead><tbody>${rows}</tbody></table>
     <table class="sched"><thead><tr><th>Nr</th><th>Ronde</th><th>Wedstrijd</th>${su ? '<th>Scheidsrechter</th>' : ''}<th>Uitslag</th><th>Tafel</th></tr></thead><tbody>${sched}</tbody></table></div></div>`;
 }
-function printPouleOverview(arg) {
+function printPouleOverview(arg) { // één poule per A4
   const ps = arg === 'all' ? state.poules : [state.poules[+arg]];
-  const per = 4;
-  // grotere poules worden verkleind zodat ze in een kwart van een A4 passen
-  const cell = p => {
-    const n = p.ids.length, m = p.matches.length;
-    const h = 17 + (n + 1) * 6.5 + 3 + (m + 1) * 5.4, w = 50 + 9 * n;
-    const z = Math.min(1, 126 / h, 85 / w);
-    const html = pouleOverviewHTML(p);
-    return html.replace('<div class="pv">', `<div class="pv"><div style="zoom:${z.toFixed(3)}">`).slice(0, -6) + '</div></div>';
-  };
-  let out = '';
-  for (let i = 0; i < ps.length; i += per) {
-    const cells = ps.slice(i, i + per).map(cell);
-    while (cells.length < per) cells.push('<div></div>');
-    out += `<div class="ppage ov${per}">${cells.join('')}</div>`;
-  }
-  doPrint(out);
+  doPrint(ps.map(pouleOverviewHTML).join(''));
 }
 function printKOSheets() {
   const ko = state.ko, bo = state.bestOfKO, sheets = [];
@@ -1387,13 +1414,13 @@ function printKOSheets() {
   if (ko.mode === 'swiss') ko.rounds.forEach((rd, r) => rd.matches.forEach(m => { if (playable(m) && !decided(m, bo)) list.push({ m, stage: `Zwitsers systeem · ronde ${r + 1}` }); }));
   else if (ko.mode === 'king') ko.rounds.forEach((rd, r) => rd.tables.forEach((m, i) => { if (playable(m) && !decided(m, bo)) list.push({ m, stage: `King of the court · ronde ${r + 1}`, table: i === 0 ? '1 (koningstafel)' : String(i + 1) }); }));
   else ko.brackets.forEach(br => br.rounds.forEach((rd, r) => rd.forEach(m => { if (playable(m) && !decided(m, bo)) list.push({ m, stage: stageOf(br, r) }); })));
-  list.sort((x, y) => x.m.no - y.m.no).forEach(({ m, stage, table }) => sheets.push(sheetHTML({ bo, nr: '#' + m.no, stage, table, a: pname(m.a), b: pname(m.b), aSub: [ko.origin[m.a], subOf(m.a)].filter(Boolean).join(' · '), bSub: [ko.origin[m.b], subOf(m.b)].filter(Boolean).join(' · ') })));
+  list.sort((x, y) => x.m.no - y.m.no).forEach(({ m, stage, table }) => sheets.push(sheetHTML({ bo, nr: '#' + m.no, stage, table, a: pname(m.a), b: pname(m.b), aSub: [ko.origin[m.a], subOf(m.a)].filter(Boolean).join(' · '), bSub: [ko.origin[m.b], subOf(m.b)].filter(Boolean).join(' · '), hcp: hcpFor(m) })));
   if (!sheets.length) { alert('Er zijn op dit moment geen wedstrijden waarvan beide spelers gekend zijn en die nog gespeeld moeten worden.'); return; }
   doPrint(pagesHTML(sheets));
 }
 function printBlank() {
   const per = 4, bo = state.ko ? state.bestOfKO : state.bestOfPoule;
-  doPrint(pagesHTML(Array.from({ length: per }, () => sheetHTML({ bo, nr: '', stage: '______________________', a: '', b: '' }))));
+  doPrint(pagesHTML(Array.from({ length: per }, () => sheetHTML({ bo, nr: '', stage: '______________________', a: '', b: '', hcp: state.hcp === 'on' ? null : undefined }))));
 }
 function printKO() {
   const ko = state.ko;
@@ -1418,7 +1445,7 @@ function printKO() {
 }
 
 /* ================= Gebeurtenissen ================= */
-const NUMF = ['numPlayers', 'numPoules', 'bestOfPoule', 'bestOfKO', 'advance', 'perPage', 'swissRounds', 'kingRounds'];
+const NUMF = ['numPlayers', 'numPoules', 'bestOfPoule', 'bestOfKO', 'advance', 'perPage', 'swissRounds', 'kingRounds', 'hcpMax'];
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.pl != null) {
@@ -1436,7 +1463,7 @@ document.addEventListener('change', e => {
   if (el.id === 'importFile') return importFile(el);
   if (el.dataset.f && el.dataset.f !== 'name' && el.dataset.f !== 'date' && el.dataset.f !== 'rname') {
     const f = el.dataset.f;
-    let v = el.type === 'checkbox' ? el.checked : NUMF.includes(f) ? (parseInt(el.value, 10) || 0) : el.value;
+    let v = el.type === 'checkbox' ? el.checked : NUMF.includes(f) ? (parseInt(el.value, 10) || 0) : f === 'hcpPer' ? (Math.max(0.5, parseFloat(String(el.value).replace(',', '.')) || 1)) : el.value;
     if (f === 'numPoules') v = clamp(v, 1, 64);
     if (f === 'advance' && state.poules) { v = clamp(v, 1, Math.max(...state.poules.map(p => p.ids.length))); state.poules.forEach(p => p.advance = Math.min(v, p.ids.length)); }
     state[f] = v;
@@ -1519,7 +1546,7 @@ document.addEventListener('click', e => {
     case 'reeks': root.cur = +arg; ui.paste = false; save(); render(); window.scrollTo(0, 0); break;
     case 'addreeks': {
       const cur = state, r = defaultReeks(root.reeksen.length + 1);
-      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third; r.koMode = cur.koMode; r.swissRounds = cur.swissRounds; r.kingRounds = cur.kingRounds;
+      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third; r.koMode = cur.koMode; r.swissRounds = cur.swissRounds; r.kingRounds = cur.kingRounds; r.hcp = cur.hcp; r.hcpPer = cur.hcpPer; r.hcpMax = cur.hcpMax;
       root.reeksen.push(r); root.cur = root.reeksen.length - 1; syncPlayers(); autoPoules(); save(); render();
       setTimeout(() => { const el = $('[data-f=rname]'); if (el) { el.focus(); el.select(); } }, 0);
       break;

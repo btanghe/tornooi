@@ -65,6 +65,7 @@ table.st td.pt{font-weight:800}
 .mr.next{background:#f3fae4;outline:2px solid var(--accent)}
 .mr .u{grid-column:2 / -1;font-size:1.2vh;color:var(--muted);margin-top:-.2vh}
 .mr.next .u{color:var(--accent-d);font-weight:600}
+.hc{display:inline-block;font-size:1.15vh;font-weight:800;color:#5d3b00;background:#ffe8a3;border-radius:.5vh;padding:0 .35vw;margin:0 .35vw;vertical-align:.1vh}
 .nxt{font-size:1.05vh;white-space:nowrap;font-weight:800;color:var(--accent-d);text-transform:uppercase;letter-spacing:.05em}
 
 /* ---------- eindtabel ---------- */
@@ -192,9 +193,9 @@ function cardHTML(p, bestOf, mode) {
     const list = p.matches.map((m, i) => ({ m, i })).filter(({ m }) => mode === 'all' || !m.done);
     ms = list.length ? `<div class="ml">${list.map(({ m, i }) => `<div class="mr ${m.done ? '' : 'open'} ${i === nextIdx ? 'next' : ''}">
         <span class="id">${esc(m.id)}</span>
-        <span class="a ${m.done && m.wa ? 'w' : ''}">${esc(m.a)}</span>
+        <span class="a ${m.done && m.wa ? 'w' : ''}">${m.hc && m.hc.side === 'a' ? `<span class="hc">+${m.hc.pts}</span>` : ''}${esc(m.a)}</span>
         <span class="sc">${m.done ? `${m.sa}–${m.sb}` : i === nextIdx ? '<span class="nxt">volgende</span>' : '–'}</span>
-        <span class="b ${m.done && !m.wa ? 'w' : ''}">${esc(m.b)}</span>
+        <span class="b ${m.done && !m.wa ? 'w' : ''}">${esc(m.b)}${m.hc && m.hc.side === 'b' ? `<span class="hc">+${m.hc.pts}</span>` : ''}</span>
         ${!m.done && m.ump ? `<span class="u">Scheidsrechter: ${esc(m.ump)}</span>` : ''}
       </div>`).join('')}</div>` : '';
   }
