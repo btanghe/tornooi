@@ -348,7 +348,7 @@ const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); 
 const ROOT_KEYS = new Set(['name', 'date', 'perPage', 'perPageV', 'methodV', 'sportaV', 'reeksen', 'cur']);
 function defaultReeks(n) {
   return { rname: 'Reeks ' + n, numPlayers: 8, numPoules: 2, bestOfPoule: 5, bestOfKO: 5,
-    method: 'block', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true, koMode: 'single', swissRounds: 0, kingRounds: 0, hcp: 'off', hcpPer: 1, hcpMax: 0, setPts: 11 };
+    method: 'block', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true, koMode: 'single', swissRounds: 0, kingRounds: 0, hcp: 'off', hcpPer: 1, hcpMax: 0, setPts: 11, hcpTable: 'heren' };
 }
 function defaultRoot() { return { name: 'Tafeltennistornooi', date: todayISO(), perPage: 4, perPageV: 2, methodV: 2, sportaV: 2, reeksen: [defaultReeks(1)], cur: 0 }; }
 function fromSaved(o) {
@@ -1078,11 +1078,11 @@ function renderSetup() {
         <label class="chk"><input type="radio" name="hcp" data-hcp="off" ${!hcpOn() ? 'checked' : ''}> Geen</label>
         <label class="chk"><input type="radio" name="hcp" data-hcp="sporta" ${s.hcp === 'sporta' ? 'checked' : ''}> Sporta</label>
         <label class="chk"><input type="radio" name="hcp" data-hcp="vttl" ${s.hcp === 'vttl' ? 'checked' : ''}> VTTL</label>
-        ${s.hcp === 'vttl' ? `<label style="flex:none;width:170px">Punten per klassementstrap<input type="number" min="0.5" max="5" step="0.5" data-f="hcpPer" value="${s.hcpPer || 1}"></label>` : ''}
-        ${hcpOn() ? `<label style="flex:none;width:110px">Maximum<input type="number" min="0" max="21" data-f="hcpMax" value="${s.hcpMax || ''}" placeholder="${s.hcp === 'sporta' ? '16' : 'geen'}"></label>` : ''}
+        ${s.hcp === 'vttl' ? `<label style="flex:none;width:170px">Handicaptabel<select data-f="hcpTable"><option value="heren" ${s.hcpTable !== 'dames' ? 'selected' : ''}>Heren</option><option value="dames" ${s.hcpTable === 'dames' ? 'selected' : ''}>Dames</option></select></label>` : ''}
+        ${s.hcp === 'sporta' ? `<label style="flex:none;width:110px">Maximum<input type="number" min="0" max="21" data-f="hcpMax" value="${s.hcpMax || ''}" placeholder="${s.hcp === 'sporta' ? '16' : 'geen'}"></label>` : ''}
       </div>
       ${s.hcp === 'sporta' ? `<p class="hint" style="margin-bottom:0">Officiële Sporta-regel: de voorgift is het verschil in waardecijfer (NG 1, F 2, E6 3, E4 4, E2 5, E0 6, D6 7, D4 8, D2 9, D0 10, C6 11, C4 12, C2 13, C0 14, B6 15, B4 16, B2 17, B0 18, A 19), met een maximum van 16 punten. Voorbeeld: C2 tegen D2 = 13 − 9 = +4. Elke set gaat tot ${s.setPts || 11} + voorgift: bij +4 start de zwakste speler op 4–0 en wint wie eerst ${(s.setPts || 11) + 4} punten haalt.${hcpMissing() ? ' <b style="color:#8a3a0a">Niet alle spelers hebben een (gekend) klassement: tussen hen geldt geen voorgift.</b>' : ''}</p>` : ''}
-      ${s.hcp === 'vttl' ? `<p class="hint" style="margin-bottom:0">VTTL werkt met een officiële handicaptabel (heren/dames). Die is nog niet ingebouwd: tot dan geldt het aantal klassementstrappen verschil (A, B0, B2, B4, B6, C0 … E6, NG) × punten per trap. Voorbeeld: C2 tegen D2 = 4 trappen = +${Math.min(4 * (s.hcpPer || 1), s.hcpMax || 99)}.${hcpMissing() ? ' <b style="color:#8a3a0a">Niet alle spelers hebben een (gekend) klassement: tussen hen geldt geen voorgift.</b>' : ''}</p>` : ''}
+      ${s.hcp === 'vttl' ? `<p class="hint" style="margin-bottom:0">Officiële VTTL-handicaptabel ${s.hcpTable === 'dames' ? 'dames (A, B0 … D6, NG): voorgift = 2/3 van het aantal klassementstrappen verschil, naar boven afgerond (max. 9). Voorbeeld: C2 tegen D2 = 4 trappen → +3' : 'heren (A, B0 … E6, NG): voorgift = de helft van het aantal klassementstrappen verschil, naar boven afgerond (max. 9). Voorbeeld: C2 tegen D2 = 4 trappen → +2'}. De voorgift staat vóór elke set op het scorebord; de speler die voorgift geeft, heeft de opslag. In de beslissende set wordt van kant gewisseld als de speler die op 0 begon 5 punten heeft.${hcpMissing() ? ' <b style="color:#8a3a0a">Niet alle spelers hebben een (gekend) klassement: tussen hen geldt geen voorgift.</b>' : ''}</p>` : ''}
     </div>
     <label class="chk" style="flex-direction:row;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" data-f="umpires" ${s.umpires !== false ? 'checked' : ''}> Scheidsrechters aanduiden in de poules <span class="muted" style="font-weight:400">(een speler uit de poule die zelf niet speelt)</span></label>
   </section>
@@ -1333,7 +1333,7 @@ function sheetHTML(o) {
       <tbody><tr>${pl(o.a, o.aSub)}${hcCell(o.hcp && o.hcp.side === 'a' ? o.hcp.pts : 0)}${cells}<td class="tot"></td></tr><tr>${pl(o.b, o.bSub)}${hcCell(o.hcp && o.hcp.side === 'b' ? o.hcp.pts : 0)}${cells}<td class="tot"></td></tr></tbody></table>
     ${(() => {
       const parts = [];
-      if (hc && o.hcp) parts.push(`Voorgift${state.hcp === 'vttl' ? ' (VTTL)' : state.hcp === 'sporta' ? ' (Sporta)' : ''}: <b>${esc(o.hcp.side === 'a' ? o.a : o.b)}</b> begint elke set met <b>${o.hcp.pts}–0</b>${state.hcp === 'sporta' ? ` · set gewonnen bij <b>${(state.setPts || 11) + o.hcp.pts}</b> punten (${state.setPts || 11} + ${o.hcp.pts})` : ''}`);
+      if (hc && o.hcp) parts.push(`Voorgift${state.hcp === 'vttl' ? ` (VTTL ${state.hcpTable === 'dames' ? 'dames' : 'heren'})` : state.hcp === 'sporta' ? ' (Sporta)' : ''}: <b>${esc(o.hcp.side === 'a' ? o.a : o.b)}</b> begint elke set met <b>${o.hcp.pts}–0</b>${state.hcp === 'vttl' ? ` · opslag: ${esc(o.hcp.side === 'a' ? o.b : o.a)}` : ''}${state.hcp === 'sporta' ? ` · set gewonnen bij <b>${(state.setPts || 11) + o.hcp.pts}</b> punten (${state.setPts || 11} + ${o.hcp.pts})` : ''}`);
       else if (hc && o.a) parts.push(`Geen voorgift: start 0–0${state.hcp === 'sporta' ? `, set tot ${state.setPts || 11}` : ''}`);
       return parts.length ? `<div class="sh-hc">${parts.join(' · ')}.</div>` : '';
     })()}
@@ -1370,6 +1370,18 @@ function sportaVal(k) {
   if (/^A\d*$/.test(k)) return 19;
   return SPORTA_VAL[k] ?? null;
 }
+// VTTL: handicaptabel heren (A, B0 … E6, NG) en dames (A, B0 … D6, NG).
+// Heren: voorgift = ⌈trappen / 2⌉, dames: ⌈2 × trappen / 3⌉ — gecontroleerd tegen de gepubliceerde tabellen.
+const VTTL_H = ['A', 'B0', 'B2', 'B4', 'B6', 'C0', 'C2', 'C4', 'C6', 'D0', 'D2', 'D4', 'D6', 'E0', 'E2', 'E4', 'E6', 'NG'];
+const VTTL_D = ['A', 'B0', 'B2', 'B4', 'B6', 'C0', 'C2', 'C4', 'C6', 'D0', 'D2', 'D4', 'D6', 'NG'];
+function vttlIdx(k, dames) {
+  k = (k || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!k) return null;
+  if (/^A\d*$/.test(k)) return 0;
+  if (k === 'NC') k = 'NG';
+  const i = (dames ? VTTL_D : VTTL_H).indexOf(k);
+  return i < 0 ? null : i;
+}
 function klassIdx(k) {
   k = (k || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!k) return null;
@@ -1387,6 +1399,13 @@ function voorgift(a, b) {
     const pts = Math.min(Math.abs(va - vb), state.hcpMax > 0 ? state.hcpMax : 16);
     return { to: va < vb ? a : b, pts };
   }
+  if (state.hcp === 'vttl') { // officiële VTTL-handicaptabel
+    const dames = state.hcpTable === 'dames';
+    const ia = vttlIdx(pinfo(a).klass, dames), ib = vttlIdx(pinfo(b).klass, dames);
+    if (ia == null || ib == null || ia === ib) return null;
+    const d = Math.abs(ia - ib), pts = dames ? Math.ceil(2 * d / 3) : Math.ceil(d / 2);
+    return { to: ia > ib ? a : b, pts };
+  }
   const ia = klassIdx(pinfo(a).klass), ib = klassIdx(pinfo(b).klass);
   if (ia == null || ib == null || ia === ib) return null;
   let pts = Math.abs(ia - ib) * (Number(state.hcpPer) || 1);
@@ -1396,7 +1415,7 @@ function voorgift(a, b) {
 }
 const hcpTag = (m, id) => { const v = voorgift(m.a, m.b); return v && v.to === id ? `<span class="hc" title="Voorgift: begint elke set met ${v.pts} ${v.pts === 1 ? 'punt' : 'punten'} voorsprong${state.hcp === 'sporta' ? ` · set tot ${(state.setPts || 11) + v.pts}` : ''}">+${v.pts}</span>` : ''; };
 const hcpOn = () => state.hcp === 'sporta' || state.hcp === 'vttl';
-const hcpMissing = () => hcpOn() && state.players.some(p => !isPh(p) && (state.hcp === 'sporta' ? sportaVal(p.klass) : klassIdx(p.klass)) == null);
+const hcpMissing = () => hcpOn() && state.players.some(p => !isPh(p) && (state.hcp === 'sporta' ? sportaVal(p.klass) : vttlIdx(p.klass, state.hcpTable === 'dames')) == null);
 const hcpFor = m => { if (!hcpOn()) return undefined; const v = voorgift(m.a, m.b); return v ? { side: v.to === m.a ? 'a' : 'b', pts: v.pts } : null; };
 const subOf = id => { const i = pinfo(id); return [i.club, i.klass].filter(Boolean).join(' · '); };
 function printPouleSheets(arg) {
@@ -1579,7 +1598,7 @@ document.addEventListener('click', e => {
     case 'reeks': root.cur = +arg; ui.paste = false; save(); render(); window.scrollTo(0, 0); break;
     case 'addreeks': {
       const cur = state, r = defaultReeks(root.reeksen.length + 1);
-      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third; r.koMode = cur.koMode; r.swissRounds = cur.swissRounds; r.kingRounds = cur.kingRounds; r.hcp = cur.hcp; r.hcpPer = cur.hcpPer; r.hcpMax = cur.hcpMax; r.setPts = cur.setPts;
+      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third; r.koMode = cur.koMode; r.swissRounds = cur.swissRounds; r.kingRounds = cur.kingRounds; r.hcp = cur.hcp; r.hcpPer = cur.hcpPer; r.hcpMax = cur.hcpMax; r.setPts = cur.setPts; r.hcpTable = cur.hcpTable;
       root.reeksen.push(r); root.cur = root.reeksen.length - 1; syncPlayers(); autoPoules(); save(); render();
       setTimeout(() => { const el = $('[data-f=rname]'); if (el) { el.focus(); el.select(); } }, 0);
       break;
