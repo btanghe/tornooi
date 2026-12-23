@@ -32,7 +32,7 @@ h2{font-size:17px;margin:0 0 12px}
 h3{font-size:15px;margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
 .grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
-.grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1.3fr 1fr 1fr .7fr;gap:14px}
 #reeksbar{min-width:0}
 .rb-in{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .rb-l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:4px}
@@ -112,7 +112,10 @@ table.st td.rk{font-weight:700;width:34px}
 .hc{display:inline-block;font-size:11px;font-weight:800;color:#5d3b00;background:#ffe8a3;border-radius:6px;padding:0 5px;margin:0 5px;vertical-align:1px}
 .sh-tab .hcc{width:11%;font-weight:800;font-size:1.1em}
 .sh-tab th.hcc{font-size:.8em}
-.sh-hc{font-size:.95em}
+.sh-hc{font-size:.9em;line-height:1.25}
+.hcpbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.hcp-l{font-size:13px;font-weight:700;color:var(--muted)}
+.hcpbox label.chk{flex-direction:row;align-items:center;gap:7px;color:var(--ink);font-size:14px;flex:none}
 .cross td.cl{text-align:left;font-size:9pt;width:34mm}
 .m .ump{grid-column:2 / -1;font-size:12px;color:var(--muted);margin-top:-2px;display:flex;align-items:center;gap:4px}
 .m .ump select{border:0;background:transparent;padding:1px 2px;font-size:12px;color:var(--ink);font-weight:600;cursor:pointer;border-radius:4px}
@@ -255,7 +258,7 @@ input.sc::-webkit-outer-spin-button,input.sc::-webkit-inner-spin-button{-webkit-
 .sh-tab th,.sh-tab td{border:1.2px solid #000;text-align:center;padding:1mm}
 .sh-tab th{font-size:.85em;background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sh-tab td{height:15mm}
-.per4 .sh-tab td{height:9.5mm}
+.per4 .sh-tab td{height:8.5mm}
 .per4 .sh-tab th{padding:.5mm}
 .sh-tab .pn{text-align:left;width:38%;font-weight:700;font-size:1.1em;padding-left:2mm;overflow:hidden}
 .sh-tab .pn small{display:block;font-weight:400;font-size:.75em}
@@ -342,12 +345,12 @@ const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); 
 
 /* Een tornooi (root) bevat gedeelde gegevens en een lijst reeksen.
    'state' wijst naar de gekozen reeks; tornooivelden worden doorgegeven naar root. */
-const ROOT_KEYS = new Set(['name', 'date', 'perPage', 'perPageV', 'methodV', 'reeksen', 'cur']);
+const ROOT_KEYS = new Set(['name', 'date', 'perPage', 'perPageV', 'methodV', 'sportaV', 'reeksen', 'cur']);
 function defaultReeks(n) {
   return { rname: 'Reeks ' + n, numPlayers: 8, numPoules: 2, bestOfPoule: 5, bestOfKO: 5,
-    method: 'block', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true, koMode: 'single', swissRounds: 0, kingRounds: 0, hcp: 'off', hcpPer: 1, hcpMax: 0 };
+    method: 'block', players: [], poules: null, advance: 2, third: true, ko: null, tab: 'setup', umpires: true, koMode: 'single', swissRounds: 0, kingRounds: 0, hcp: 'off', hcpPer: 1, hcpMax: 0, setPts: 11 };
 }
-function defaultRoot() { return { name: 'Tafeltennistornooi', date: todayISO(), perPage: 4, perPageV: 2, methodV: 2, reeksen: [defaultReeks(1)], cur: 0 }; }
+function defaultRoot() { return { name: 'Tafeltennistornooi', date: todayISO(), perPage: 4, perPageV: 2, methodV: 2, sportaV: 2, reeksen: [defaultReeks(1)], cur: 0 }; }
 function fromSaved(o) {
   if (!o || typeof o !== 'object') return defaultRoot();
   const r = defaultRoot();
@@ -360,6 +363,8 @@ function fromSaved(o) {
     r.reeksen = [rk];
   }
   r.cur = clamp(r.cur | 0, 0, r.reeksen.length - 1);
+  r.reeksen.forEach(x => { if (x.hcp === 'on') x.hcp = 'sporta'; });
+  if (o.sportaV !== 2) { r.reeksen.forEach(x => { if (x.hcp === 'sporta' && x.setPts === 21) x.setPts = 11; }); r.sportaV = 2; } // eerdere automatische instelling ongedaan maken
   if (o.methodV !== 2) { // nieuwe standaard: poules in volgorde van de lijst
     r.reeksen.forEach(x => { const res = (x.poules || []).some(p => p.matches.some(m => m.sa != null || m.sb != null));
       if (!res && x.method === 'snake') { x.method = 'block'; x.poules = null; x.ko = null; } });
@@ -1065,15 +1070,19 @@ function renderSetup() {
       <label>Naam van de reeks<input type="text" data-f="rname" value="${esc(s.rname)}" placeholder="bv. -15 jaar, Senioren, E/D/NG"></label>
       <label>Poulewedstrijden<select data-f="bestOfPoule">${bos.map(b => opt(b, s.bestOfPoule, `Best of ${b} (${need(b)} winnende ${need(b) === 1 ? 'set' : 'sets'})`)).join('')}</select></label>
       <label>Eindtabel<select data-f="bestOfKO">${bos.map(b => opt(b, s.bestOfKO, `Best of ${b} (${need(b)} winnende ${need(b) === 1 ? 'set' : 'sets'})`)).join('')}</select></label>
+      <label>Sets tot<select data-f="setPts">${opt(11, s.setPts || 11, '11 punten')}${opt(21, s.setPts || 11, '21 punten')}</select></label>
     </div>
-    <div class="row" style="margin-top:12px;align-items:flex-end">
-      <label style="flex:2">Voorgift<select data-f="hcp">
-        <option value="off" ${s.hcp !== 'on' ? 'selected' : ''}>Geen voorgift</option>
-        <option value="on" ${s.hcp === 'on' ? 'selected' : ''}>Volgens verschil in klassement (Sporta / VTTL)</option></select></label>
-      ${s.hcp === 'on' ? `<label style="flex:1">Punten per klassementstrap<input type="number" min="0.5" max="5" step="0.5" data-f="hcpPer" value="${s.hcpPer || 1}"></label>
-      <label style="flex:1">Maximum<input type="number" min="0" max="21" data-f="hcpMax" value="${s.hcpMax || ''}" placeholder="geen"></label>` : ''}
+    <div class="hcpbox">
+      <div class="hcp-l">Voorgift <span class="muted" style="font-weight:400">(optioneel, bv. voor de Masters)</span></div>
+      <div class="row" style="align-items:center;gap:18px;margin-top:4px">
+        <label class="chk"><input type="checkbox" data-hcp="sporta" ${s.hcp === 'sporta' ? 'checked' : ''}> Sporta</label>
+        <label class="chk"><input type="checkbox" data-hcp="vttl" ${s.hcp === 'vttl' ? 'checked' : ''}> VTTL</label>
+        ${s.hcp === 'vttl' ? `<label style="flex:none;width:170px">Punten per klassementstrap<input type="number" min="0.5" max="5" step="0.5" data-f="hcpPer" value="${s.hcpPer || 1}"></label>` : ''}
+        ${hcpOn() ? `<label style="flex:none;width:110px">Maximum<input type="number" min="0" max="21" data-f="hcpMax" value="${s.hcpMax || ''}" placeholder="${s.hcp === 'sporta' ? '16' : 'geen'}"></label>` : ''}
+      </div>
+      ${s.hcp === 'sporta' ? `<p class="hint" style="margin-bottom:0">Officiële Sporta-regel: de voorgift is het verschil in waardecijfer (NG 1, F 2, E6 3, E4 4, E2 5, E0 6, D6 7, D4 8, D2 9, D0 10, C6 11, C4 12, C2 13, C0 14, B6 15, B4 16, B2 17, B0 18, A 19), met een maximum van 16 punten. Voorbeeld: C2 tegen D2 = 13 − 9 = +4. Elke set gaat tot ${s.setPts || 11} + voorgift: bij +4 start de zwakste speler op 4–0 en wint wie eerst ${(s.setPts || 11) + 4} punten haalt.${hcpMissing() ? ' <b style="color:#8a3a0a">Niet alle spelers hebben een (gekend) klassement: tussen hen geldt geen voorgift.</b>' : ''}</p>` : ''}
+      ${s.hcp === 'vttl' ? `<p class="hint" style="margin-bottom:0">VTTL werkt met een officiële handicaptabel (heren/dames). Die is nog niet ingebouwd: tot dan geldt het aantal klassementstrappen verschil (A, B0, B2, B4, B6, C0 … E6, NG) × punten per trap. Voorbeeld: C2 tegen D2 = 4 trappen = +${Math.min(4 * (s.hcpPer || 1), s.hcpMax || 99)}.${hcpMissing() ? ' <b style="color:#8a3a0a">Niet alle spelers hebben een (gekend) klassement: tussen hen geldt geen voorgift.</b>' : ''}</p>` : ''}
     </div>
-    ${s.hcp === 'on' ? `<p class="hint" style="margin-bottom:0">De zwakste speler begint elke set met een voorsprong van het aantal klassementstrappen verschil (A, B0, B2, B4, B6, C0 … E6, F/NG) × punten per trap. Voorbeeld: C2 tegen D2 = 4 trappen = +${Math.min(4 * (s.hcpPer || 1), s.hcpMax || 99)}. Vul bij elke speler het klassement in.${hcpMissing() ? ' <b style="color:#8a3a0a">Niet alle spelers hebben een (gekend) klassement: tussen hen geldt geen voorgift.</b>' : ''}</p>` : ''}
     <label class="chk" style="flex-direction:row;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" data-f="umpires" ${s.umpires !== false ? 'checked' : ''}> Scheidsrechters aanduiden in de poules <span class="muted" style="font-weight:400">(een speler uit de poule die zelf niet speelt)</span></label>
   </section>
   </div>
@@ -1318,10 +1327,15 @@ function sheetHTML(o) {
   const hcCell = v => hc ? `<td class="hcc">${v ? '+' + v : ''}</td>` : '';
   return `<div class="sheet">
     <div class="sh-top"><div><div class="sh-t">${esc(fullTitle())}</div><div class="sh-d">${fmtDate(state.date)}</div></div><div class="sh-nr">${esc(o.nr || '#____')}</div></div>
-    <div class="sh-meta"><span><b>${esc(o.stage)}</b></span><span>Best of ${bo} · ${n} winnende ${n === 1 ? 'set' : 'sets'}</span><span>Tafel: ${o.table ? `<b>${esc(o.table)}</b>` : '______'}</span></div>
+    <div class="sh-meta"><span><b>${esc(o.stage)}</b></span><span>Best of ${bo} · ${n} winnende ${n === 1 ? 'set' : 'sets'}${state.hcp === 'sporta' ? ` · tot ${state.setPts || 11} + voorgift` : (state.setPts || 11) !== 11 ? ` tot ${state.setPts}` : ''}</span><span>Tafel: ${o.table ? `<b>${esc(o.table)}</b>` : '______'}</span></div>
     <table class="sh-tab"><thead><tr><th style="width:38%">Speler</th>${hc ? '<th class="hcc" title="Voorgift per set">Voorgift</th>' : ''}${cols}<th class="tot">Sets</th></tr></thead>
       <tbody><tr>${pl(o.a, o.aSub)}${hcCell(o.hcp && o.hcp.side === 'a' ? o.hcp.pts : 0)}${cells}<td class="tot"></td></tr><tr>${pl(o.b, o.bSub)}${hcCell(o.hcp && o.hcp.side === 'b' ? o.hcp.pts : 0)}${cells}<td class="tot"></td></tr></tbody></table>
-    ${hc && o.hcp ? `<div class="sh-hc">Voorgift: <b>${esc(o.hcp.side === 'a' ? o.a : o.b)}</b> begint elke set met <b>${o.hcp.pts}</b> ${o.hcp.pts === 1 ? 'punt' : 'punten'} voorsprong (${o.hcp.pts}–0).</div>` : ''}
+    ${(() => {
+      const parts = [];
+      if (hc && o.hcp) parts.push(`Voorgift${state.hcp === 'vttl' ? ' (VTTL)' : state.hcp === 'sporta' ? ' (Sporta)' : ''}: <b>${esc(o.hcp.side === 'a' ? o.a : o.b)}</b> begint elke set met <b>${o.hcp.pts}–0</b>${state.hcp === 'sporta' ? ` · set gewonnen bij <b>${(state.setPts || 11) + o.hcp.pts}</b> punten (${state.setPts || 11} + ${o.hcp.pts})` : ''}`);
+      else if (hc && o.a) parts.push(`Geen voorgift: start 0–0${state.hcp === 'sporta' ? `, set tot ${state.setPts || 11}` : ''}`);
+      return parts.length ? `<div class="sh-hc">${parts.join(' · ')}.</div>` : '';
+    })()}
     <div class="sh-foot"><div>Winnaar:<span class="ln"></span></div>${o.ump === false ? '' : `<div>Scheidsrechter:${o.ump ? `<b class="umpn">${esc(o.ump)}</b>` : '<span class="ln"></span>'}</div>`}</div>
   </div>`;
 }
@@ -1347,6 +1361,14 @@ function doPrint(html, landscape) {
    Zwakkere speler krijgt per set een voorsprong: aantal klassementstrappen verschil × punten per trap (eventueel met een maximum).
    Ladder: A, B0, B2, B4, B6, C0 … E6, en als laagste F (Sporta) of NG/NC (VTTL). */
 const LADDER = ['A', 'B0', 'B2', 'B4', 'B6', 'C0', 'C2', 'C4', 'C6', 'D0', 'D2', 'D4', 'D6', 'E0', 'E2', 'E4', 'E6'];
+// Sporta: waardecijfer per klassement (NG = 1 … B0 = 18, A = 19)
+const SPORTA_VAL = { NG: 1, NC: 1, F: 2, E6: 3, E4: 4, E2: 5, E0: 6, D6: 7, D4: 8, D2: 9, D0: 10, C6: 11, C4: 12, C2: 13, C0: 14, B6: 15, B4: 16, B2: 17, B0: 18 };
+function sportaVal(k) {
+  k = (k || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!k) return null;
+  if (/^A\d*$/.test(k)) return 19;
+  return SPORTA_VAL[k] ?? null;
+}
 function klassIdx(k) {
   k = (k || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!k) return null;
@@ -1357,7 +1379,13 @@ function klassIdx(k) {
 }
 // { to: id van de speler die voorgift krijgt, pts } of null
 function voorgift(a, b) {
-  if (state.hcp !== 'on' || !a || !b) return null;
+  if (!hcpOn() || !a || !b) return null;
+  if (state.hcp === 'sporta') { // officieel Sporta: verschil in waardecijfer, maximum 16
+    const va = sportaVal(pinfo(a).klass), vb = sportaVal(pinfo(b).klass);
+    if (va == null || vb == null || va === vb) return null;
+    const pts = Math.min(Math.abs(va - vb), state.hcpMax > 0 ? state.hcpMax : 16);
+    return { to: va < vb ? a : b, pts };
+  }
   const ia = klassIdx(pinfo(a).klass), ib = klassIdx(pinfo(b).klass);
   if (ia == null || ib == null || ia === ib) return null;
   let pts = Math.abs(ia - ib) * (Number(state.hcpPer) || 1);
@@ -1365,9 +1393,10 @@ function voorgift(a, b) {
   pts = Math.round(pts);
   return pts > 0 ? { to: ia > ib ? a : b, pts } : null;
 }
-const hcpTag = (m, id) => { const v = voorgift(m.a, m.b); return v && v.to === id ? `<span class="hc" title="Voorgift: begint elke set met ${v.pts} ${v.pts === 1 ? 'punt' : 'punten'} voorsprong">+${v.pts}</span>` : ''; };
-const hcpMissing = () => state.hcp === 'on' && state.players.some(p => !isPh(p) && klassIdx(p.klass) == null);
-const hcpFor = m => { if (state.hcp !== 'on') return undefined; const v = voorgift(m.a, m.b); return v ? { side: v.to === m.a ? 'a' : 'b', pts: v.pts } : null; };
+const hcpTag = (m, id) => { const v = voorgift(m.a, m.b); return v && v.to === id ? `<span class="hc" title="Voorgift: begint elke set met ${v.pts} ${v.pts === 1 ? 'punt' : 'punten'} voorsprong${state.hcp === 'sporta' ? ` · set tot ${(state.setPts || 11) + v.pts}` : ''}">+${v.pts}</span>` : ''; };
+const hcpOn = () => state.hcp === 'sporta' || state.hcp === 'vttl';
+const hcpMissing = () => hcpOn() && state.players.some(p => !isPh(p) && (state.hcp === 'sporta' ? sportaVal(p.klass) : klassIdx(p.klass)) == null);
+const hcpFor = m => { if (!hcpOn()) return undefined; const v = voorgift(m.a, m.b); return v ? { side: v.to === m.a ? 'a' : 'b', pts: v.pts } : null; };
 const subOf = id => { const i = pinfo(id); return [i.club, i.klass].filter(Boolean).join(' · '); };
 function printPouleSheets(arg) {
   const bo = state.bestOfPoule, sheets = [];
@@ -1399,7 +1428,7 @@ function pouleOverviewHTML(p) {
   }).join('');
   const um = umpires(p), su = state.umpires !== false;
   const sched = p.matches.map((m, mi) => `<tr><td style="width:14mm"><b>${m.id}</b></td><td style="width:13mm;text-align:center">${m.round}</td><td>${esc(pname(m.a))}${(v => v && v.to === m.a ? ` <b>(+${v.pts})</b>` : '')(voorgift(m.a, m.b))} – ${esc(pname(m.b))}${(v => v && v.to === m.b ? ` <b>(+${v.pts})</b>` : '')(voorgift(m.a, m.b))}</td>${su ? `<td>${um[mi] ? esc(pname(um[mi])) : ''}</td>` : ''}<td style="width:28mm;text-align:center">${decided(m, bo) ? m.sa + ' – ' + m.sb : ''}</td><td style="width:14mm"></td></tr>`).join('');
-  return `<div class="pv"><h1>${esc(fullTitle())}</h1><div class="sub">${fmtDate(state.date)} · best of ${bo} · winst 2 punten, verlies 1 punt</div>
+  return `<div class="pv"><h1>${esc(fullTitle())}</h1><div class="sub">${fmtDate(state.date)} · best of ${bo}${(state.setPts || 11) !== 11 ? `, sets tot ${state.setPts}` : ''} · winst 2 punten, verlies 1 punt${state.hcp === 'sporta' ? ' · voorgift Sporta' : state.hcp === 'vttl' ? ' · voorgift VTTL' : ''}</div>
     <h2><span>${p.letter}</span> Poule ${p.letter}</h2>
     <div class="pv-body"><table class="cross"><thead><tr><th style="width:9mm">#</th><th style="width:52mm;text-align:left">Speler</th>${hasClub ? '<th style="width:34mm;text-align:left">Club</th>' : ''}${head}<th style="width:14mm">Ptn</th><th style="width:18mm">Sets</th><th style="width:14mm">Plaats</th></tr></thead><tbody>${rows}</tbody></table>
     <table class="sched"><thead><tr><th>Nr</th><th>Ronde</th><th>Wedstrijd</th>${su ? '<th>Scheidsrechter</th>' : ''}<th>Uitslag</th><th>Tafel</th></tr></thead><tbody>${sched}</tbody></table></div></div>`;
@@ -1420,7 +1449,7 @@ function printKOSheets() {
 }
 function printBlank() {
   const per = 4, bo = state.ko ? state.bestOfKO : state.bestOfPoule;
-  doPrint(pagesHTML(Array.from({ length: per }, () => sheetHTML({ bo, nr: '', stage: '______________________', a: '', b: '', hcp: state.hcp === 'on' ? null : undefined }))));
+  doPrint(pagesHTML(Array.from({ length: per }, () => sheetHTML({ bo, nr: '', stage: '______________________', a: '', b: '', hcp: hcpOn() ? null : undefined }))));
 }
 function printKO() {
   const ko = state.ko;
@@ -1445,7 +1474,7 @@ function printKO() {
 }
 
 /* ================= Gebeurtenissen ================= */
-const NUMF = ['numPlayers', 'numPoules', 'bestOfPoule', 'bestOfKO', 'advance', 'perPage', 'swissRounds', 'kingRounds', 'hcpMax'];
+const NUMF = ['numPlayers', 'numPoules', 'bestOfPoule', 'bestOfKO', 'advance', 'perPage', 'swissRounds', 'kingRounds', 'hcpMax', 'setPts'];
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.pl != null) {
@@ -1471,6 +1500,9 @@ document.addEventListener('change', e => {
     if (['advance', 'third', 'bestOfPoule', 'koMode', 'swissRounds', 'kingRounds', 'bestOfKO'].includes(f)) autoKO();
     syncPlayers();
     if (['numPlayers', 'numPoules', 'method'].includes(f)) autoPoules();
+    save(); requestRender();
+  } else if (el.dataset.hcp) {
+    state.hcp = el.checked ? el.dataset.hcp : 'off';
     save(); requestRender();
   } else if (el.dataset.ump) {
     const [pi, mi] = el.dataset.ump.split(':').map(Number);
@@ -1546,7 +1578,7 @@ document.addEventListener('click', e => {
     case 'reeks': root.cur = +arg; ui.paste = false; save(); render(); window.scrollTo(0, 0); break;
     case 'addreeks': {
       const cur = state, r = defaultReeks(root.reeksen.length + 1);
-      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third; r.koMode = cur.koMode; r.swissRounds = cur.swissRounds; r.kingRounds = cur.kingRounds; r.hcp = cur.hcp; r.hcpPer = cur.hcpPer; r.hcpMax = cur.hcpMax;
+      r.bestOfPoule = cur.bestOfPoule; r.bestOfKO = cur.bestOfKO; r.advance = cur.advance; r.third = cur.third; r.koMode = cur.koMode; r.swissRounds = cur.swissRounds; r.kingRounds = cur.kingRounds; r.hcp = cur.hcp; r.hcpPer = cur.hcpPer; r.hcpMax = cur.hcpMax; r.setPts = cur.setPts;
       root.reeksen.push(r); root.cur = root.reeksen.length - 1; syncPlayers(); autoPoules(); save(); render();
       setTimeout(() => { const el = $('[data-f=rname]'); if (el) { el.focus(); el.select(); } }, 0);
       break;
