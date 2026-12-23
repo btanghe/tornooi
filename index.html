@@ -6,13 +6,14 @@
 <title>Tafeltennistornooi</title>
 <style>
 :root{
-  --bg:#f2f4f7; --card:#fff; --ink:#15202b; --muted:#5f6c7b; --line:#dfe4ea; --soft:#f6f8fa;
-  --navy:#0f2a44; --accent:#e8590c; --accent-soft:#fff0e6; --green:#1d7f47; --green-soft:#e6f5ec; --red:#c92a2a; --red-soft:#fdecec;
+  --bg:#f6f9f0; --card:#fff; --ink:#1d2914; --muted:#62705a; --line:#dde6cf; --soft:#f4f8ec;
+  /* KTTC Lembeek: wit en limoengroen */
+  --navy:#4f7a12; --accent:#8cc63f; --accent-soft:#f1f8e0; --accent-ink:#1d2b0e; --green:#1d7f47; --green-soft:#e6f5ec; --red:#c92a2a; --red-soft:#fdecec;
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
-header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+header{background:#fff;color:var(--ink);border-bottom:4px solid var(--accent);padding:12px 24px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(79,122,18,.08)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ball{flex:none;width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:inset -3px -3px 0 rgba(0,0,0,.18)}
 #tabbar{background:#fff;border-bottom:1px solid var(--line);padding:8px 24px}
@@ -21,11 +22,11 @@ nav button{background:transparent;border:0;color:var(--muted);padding:7px 14px;b
 nav button:hover:not(:disabled):not(.active){background:var(--soft);color:var(--ink)}
 nav button .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e6ebf0;color:var(--ink);font-size:12px;margin-right:6px}
 nav button.active{background:var(--navy);color:#fff}
-nav button.active .n{background:var(--accent);color:#fff}
+nav button.active .n{background:var(--accent);color:var(--accent-ink)}
 nav button:disabled{opacity:.35;cursor:default}
 .hdr-actions{margin-left:auto;display:flex;gap:6px}
-.hdr-actions button{background:transparent;border:1px solid rgba(255,255,255,.28);color:#e6edf4;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:13px}
-.hdr-actions button:hover{background:rgba(255,255,255,.1)}
+.hdr-actions button{background:#fff;border:1px solid #cfe3a3;color:var(--ink);padding:5px 11px;border-radius:7px;cursor:pointer;font-size:13px}
+.hdr-actions button:hover{background:var(--accent-soft)}
 main{max-width:1240px;margin:0 auto;padding:24px}
 h2{font-size:17px;margin:0 0 12px}
 h3{font-size:15px;margin:0}
@@ -34,27 +35,27 @@ h3{font-size:15px;margin:0}
 .grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px}
 #reeksbar{min-width:0}
 .rb-in{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.rb-l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9fb2c4;margin-right:4px}
-.chip{border:1px solid rgba(255,255,255,.28);background:transparent;color:#dce6ef;border-radius:20px;padding:5px 13px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px}
-.chip small{font-size:11px;font-weight:600;color:#c3d1de;background:rgba(255,255,255,.12);padding:1px 7px;border-radius:10px}
-.chip:hover{background:rgba(255,255,255,.1)}
-.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.chip.active small{background:rgba(255,255,255,.25);color:#fff}
-.chip.add{border-style:dashed;color:#9fb2c4}
+.rb-l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:4px}
+.chip{border:1px solid #cfe3a3;background:#fff;color:var(--ink);border-radius:20px;padding:5px 13px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.chip small{font-size:11px;font-weight:600;color:var(--muted);background:var(--accent-soft);padding:1px 7px;border-radius:10px}
+.chip:hover{background:var(--accent-soft)}
+.chip.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.active small{background:rgba(255,255,255,.45);color:var(--accent-ink)}
+.chip.add{border-style:dashed;color:var(--muted)}
 .grid4{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px}
 .two{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
 input[type=text],input[type=date],input[type=number],select,textarea{border:1px solid #cfd6de;border-radius:7px;padding:7px 9px;background:#fff;font-weight:400;color:var(--ink);min-width:0}
-input:focus,select:focus,textarea:focus{outline:2px solid #9cc3ec;outline-offset:0;border-color:#6ea6dd}
+input:focus,select:focus,textarea:focus{outline:2px solid #c3e28a;outline-offset:0;border-color:#8cc63f}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 .row label{flex:1;min-width:120px}
 .hint{color:var(--muted);font-size:13px;margin:10px 0}
-.warn{background:var(--accent-soft);border:1px solid #f6c7a7;color:#8a3a0a;border-radius:8px;padding:9px 12px;font-size:14px}
+.warn{background:#fff4e6;border:1px solid #ffd8a8;color:#8a3a0a;border-radius:8px;padding:9px 12px;font-size:14px}
 .ok{background:var(--green-soft);border:1px solid #b9e1c8;color:#135c32;border-radius:8px;padding:9px 12px;font-size:14px}
 .btn{border:1px solid #cfd6de;background:#fff;border-radius:8px;padding:7px 13px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
 .btn:hover{background:var(--soft)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn.primary:hover{background:#d14e08}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:#7db32f;border-color:#7db32f}
 .btn.small{padding:4px 9px;font-size:13px}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
 .btn.ghost:hover{background:var(--soft);color:var(--ink)}
@@ -85,7 +86,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
 .tgl:hover{background:#e6ebf0;color:var(--ink)}
 .poule.collapsed .poule-h{border-bottom:0}
 .mhidden{padding:10px 16px;font-size:13px;color:var(--muted)}
-.lnk{border:0;background:transparent;color:var(--accent);font-weight:600;cursor:pointer;padding:0;font-size:13px}
+.lnk{border:0;background:transparent;color:var(--navy);font-weight:600;cursor:pointer;padding:0;font-size:13px}
 .lnk:hover{text-decoration:underline}
 .ov.noko{grid-template-columns:1fr}
 .poules{align-items:start}
@@ -111,7 +112,7 @@ table.st td.rk{font-weight:700;width:34px}
 .m .ump{grid-column:2 / -1;font-size:12px;color:var(--muted);margin-top:-2px;display:flex;align-items:center;gap:4px}
 .m .ump select{border:0;background:transparent;padding:1px 2px;font-size:12px;color:var(--ink);font-weight:600;cursor:pointer;border-radius:4px}
 .m .ump select:hover{background:#e9edf1}
-.m .ump .man{font-size:10px;background:var(--accent-soft);color:#8a3a0a;padding:0 5px;border-radius:8px}
+.m .ump .man{font-size:10px;background:var(--accent-soft);color:var(--navy);padding:0 5px;border-radius:8px}
 .umpn{flex:1;border-bottom:1px solid #000;padding-left:2mm}
 .m .mnr{font-size:12px;color:var(--muted);font-weight:700}
 .m .pa{text-align:right}
@@ -309,6 +310,7 @@ input.sc::-webkit-outer-spin-button,input.sc::-webkit-inner-spin-button{-webkit-
   <div class="hdr-actions">
     <button data-act="export" title="Tornooi bewaren als bestand">Opslaan als bestand</button>
     <button data-act="import" title="Een bewaard tornooi openen">Openen</button>
+    <button data-act="screen" title="Overzicht voor de spelers openen in een nieuw venster (sleep het naar het tweede scherm). overview.html moet in dezelfde map staan.">Spelersscherm</button>
     <button data-act="reset">Nieuw tornooi</button>
   </div>
 </header>
@@ -362,7 +364,52 @@ function fromSaved(o) {
   return r;
 }
 function load() { try { const s = localStorage.getItem(STORE); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-function save() { try { localStorage.setItem(STORE, JSON.stringify(root)); } catch (e) {} }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(root)); } catch (e) {} publishSoon(); }
+
+/* ---------- Spelersscherm (overview.html) ----------
+   De tool stelt een kant-en-klaar overzicht samen en stuurt het naar het spelersscherm:
+   via het geopende venster (postMessage), een BroadcastChannel en localStorage. */
+const DISPLAY_KEY = 'tafeltennisTornooi.display';
+let screenWin = null, pubT = null, bc = null;
+try { bc = new BroadcastChannel('tafeltennis-overview'); bc.onmessage = e => { if (e.data && e.data.type === 'tt-overview-ready') publish(); }; } catch (e) {}
+function displayModel() {
+  const out = { type: 'tt-display', name: root.name, date: root.date, updated: Date.now(), reeksen: [] };
+  eachReeks(() => {
+    const rk = { name: state.rname, poules: [], ko: null };
+    if (state.poules) {
+      const bo = state.bestOfPoule;
+      rk.bestOf = bo;
+      rk.poules = state.poules.map(p => {
+        const st = standings(p), adv = advOf(p), um = umpires(p);
+        return {
+          letter: p.letter, done: pouleDone(p), played: p.matches.filter(m => decided(m, bo)).length, total: p.matches.length,
+          rows: st.map(r => ({ rank: r.rank, name: pname(r.id), klass: pinfo(r.id).klass, club: pinfo(r.id).club, pl: r.pl, w: r.w, l: r.l, sw: r.sw, sl: r.sl, pts: r.pts, q: r.rank <= adv })),
+          matches: p.matches.map((m, i) => ({ id: m.id, round: m.round, a: pname(m.a), b: pname(m.b), sa: m.sa, sb: m.sb, done: decided(m, bo), wa: decided(m, bo) && m.sa > m.sb, ump: um[i] ? pname(um[i]) : '' }))
+        };
+      });
+      if (state.ko) {
+        const k = state.ko, pd = podium();
+        rk.ko = {
+          mode: k.mode,
+          label: k.mode === 'swiss' ? 'Zwitsers systeem' : k.mode === 'king' ? 'King of the court' : k.mode === 'full' ? 'Knock-out met plaatsingswedstrijden' : 'Rechtstreekse uitschakeling',
+          html: k.mode === 'swiss' ? swissBoard(true) : k.mode === 'king' ? kingBoard(true) : bracketsHTML(true),
+          provisional: !state.poules.every(pouleDone),
+          podium: pd ? { first: pname(pd.ch), second: pd.sec ? pname(pd.sec) : '', third: pd.thirds.map(pname).join(' & ') } : null
+        };
+      }
+    }
+    out.reeksen.push(rk);
+  });
+  return out;
+}
+function publish() {
+  let m; try { m = displayModel(); } catch (e) { return; }
+  try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(m)); } catch (e) {}
+  try { if (screenWin && !screenWin.closed) screenWin.postMessage(m, '*'); } catch (e) {}
+  try { if (bc) bc.postMessage(m); } catch (e) {}
+}
+function publishSoon() { clearTimeout(pubT); pubT = setTimeout(publish, 250); }
+window.addEventListener('message', e => { if (e.data && e.data.type === 'tt-overview-ready') { if (e.source && e.source !== window) screenWin = e.source; publish(); } });
 
 let root = fromSaved(load());
 const state = new Proxy({}, {
@@ -1487,6 +1534,11 @@ document.addEventListener('click', e => {
     case 'printksheets': printKOSheets(); break;
     case 'printblank': printBlank(); break;
     case 'printko': printKO(); break;
+    case 'screen':
+      screenWin = window.open('overview.html', 'tafeltennis-overview');
+      if (!screenWin) alert('Het venster werd geblokkeerd. Sta pop-ups toe voor deze pagina en probeer opnieuw.');
+      setTimeout(publish, 600);
+      break;
     case 'export': {
       const blob = new Blob([JSON.stringify(root, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -1518,6 +1570,7 @@ function importFile(input) {
 
 initAll();
 render();
+publish();
 </script>
 </body>
 </html>

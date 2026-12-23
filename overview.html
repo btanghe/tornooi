@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overzicht · Tafeltennistornooi</title>
+<style>
+:root{
+  /* KTTC Lembeek: wit en limoengroen */
+  --bg:#ffffff; --top:#ffffff; --panel:#ffffff; --panel2:#f1f8e0; --line:#cfe3a3; --line2:#e4efcb;
+  --ink:#1d2b0e; --muted:#667a52; --accent:#8cc63f; --accent-d:#4f7a12; --accent-ink:#1d2b0e;
+  --green:#5d9417; --greenbg:#eaf6d3; --gold:#d9a400; --red:#d9480f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+body{font-size:1.75vh;line-height:1.35}
+#top{position:absolute;left:0;right:0;top:0;height:9vh;display:flex;align-items:center;gap:2.2vw;padding:0 2.2vw;background:var(--top);border-bottom:.7vh solid var(--accent)}
+.ball{width:2.4vh;height:2.4vh;border-radius:50%;background:var(--accent);box-shadow:inset -.4vh -.4vh 0 rgba(0,0,0,.15);flex:none}
+.tn{font-weight:700;font-size:2.1vh;color:var(--muted);white-space:nowrap}
+.rn{font-weight:800;font-size:4vh;color:var(--accent-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{font-size:2vh;color:var(--muted);white-space:nowrap}
+.pg b{color:var(--ink)}
+.chips{display:flex;gap:.6vw;margin-left:auto;flex-wrap:nowrap;overflow:hidden}
+.chip{font-size:1.6vh;font-weight:700;padding:.4vh .9vw;border-radius:2vh;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.clock{font-size:3vh;font-weight:800;font-variant-numeric:tabular-nums;margin-left:1vw}
+#stage{position:absolute;left:0;right:0;top:9vh;bottom:4vh;padding:2.2vh 2.2vw;overflow:hidden}
+#foot{position:absolute;left:0;right:0;bottom:0;height:4vh;display:flex;align-items:center;gap:1.4vw;padding:0 2.2vw;background:var(--panel2);border-top:1px solid var(--line);font-size:1.5vh;color:var(--muted)}
+#foot .dots{display:flex;gap:.5vw}
+#foot .dot{width:1vh;height:1vh;border-radius:50%;background:var(--line)}
+#foot .dot.on{background:var(--accent)}
+#foot .upd{margin-left:auto}
+#bar{position:absolute;left:0;bottom:4vh;height:.5vh;background:var(--accent);width:0}
+.fade{animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(.6vh)}to{opacity:1;transform:none}}
+
+/* ---------- poules ---------- */
+.grid{display:grid;gap:2vh 1.6vw;align-items:start}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:1.4vh;overflow:hidden;box-shadow:0 .4vh 1.4vh rgba(79,122,18,.08)}
+.pc-h{display:flex;align-items:center;gap:.8vw;padding:1vh 1.1vw;background:var(--panel2);border-bottom:1px solid var(--line2)}
+.tag{display:inline-grid;place-items:center;min-width:3.6vh;height:3.6vh;border-radius:.8vh;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:2.1vh}
+.pc-h h3{margin:0;font-size:2.3vh}
+.pc-h .pr{margin-left:auto;font-size:1.6vh;color:var(--muted);font-weight:700}
+.pc-h .ok{color:var(--green)}
+table.st{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.st th{font-size:1.25vh;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:.7vh .5vw;text-align:center;border-bottom:1px solid var(--line2)}
+table.st td{padding:.65vh .5vw;text-align:center;border-bottom:1px solid var(--line2);font-size:1.9vh}
+table.st .nm{text-align:left}
+table.st td.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;width:46%}
+table.st td.nm small{font-size:1.25vh;color:var(--muted);font-weight:700;margin-left:.5vw;border:1px solid var(--line);border-radius:.5vh;padding:0 .35vw}
+table.st td.rk{font-weight:800;width:3.2vh}
+table.st tr.q td{background:var(--greenbg)}
+table.st tr.q td:first-child{box-shadow:inset .45vh 0 0 var(--green)}
+table.st td.pt{font-weight:800}
+.ml{padding:.6vh .6vw .9vh}
+.mr{display:grid;grid-template-columns:3.6vh 1fr 8vh 1fr;align-items:center;gap:.5vw;padding:.35vh .4vw;border-radius:.6vh;font-size:1.65vh}
+.mr .id{font-size:1.25vh;color:var(--muted);font-weight:700}
+.mr .a{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .sc{text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.mr .w{font-weight:800}
+.mr.open{color:#3d4d2c}
+.mr.open .sc{color:var(--muted);font-weight:600}
+.mr.next{background:#f3fae4;outline:2px solid var(--accent)}
+.mr .u{grid-column:2 / -1;font-size:1.2vh;color:var(--muted);margin-top:-.2vh}
+.mr.next .u{color:var(--accent-d);font-weight:600}
+.nxt{font-size:1.05vh;white-space:nowrap;font-weight:800;color:var(--accent-d);text-transform:uppercase;letter-spacing:.05em}
+
+/* ---------- eindtabel ---------- */
+.kowrap{position:absolute;inset:2.2vh 2.2vw}
+.kohead{display:flex;align-items:center;gap:1.2vw;margin-bottom:1.4vh;font-size:1.9vh;color:var(--muted)}
+.kohead .lab{font-weight:800;color:var(--ink);font-size:2.3vh}
+.kohead .prov{color:var(--red);font-weight:700}
+.podium{display:flex;gap:1.2vw;margin-left:auto}
+.pod{display:flex;align-items:center;gap:.6vw;background:var(--panel);border:1px solid var(--line2);border-radius:1.2vh;padding:.6vh 1vw;font-weight:800;font-size:1.9vh}
+.pod i{display:inline-grid;place-items:center;width:3vh;height:3vh;border-radius:50%;font-style:normal;color:#fff;font-size:1.6vh}
+.pod.g i{background:var(--gold)}.pod.s i{background:#9aa5b1}.pod.b i{background:#b5713b}
+.koscale{transform-origin:top left;width:max-content}
+/* kaarten uit de tornooi-tool, in donkere stijl */
+.bracket{display:flex;gap:28px;min-width:max-content}
+.round{display:flex;flex-direction:column;width:230px}
+.round h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center;margin:0 0 10px}
+.slots{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+.swb .slots{justify-content:flex-start;gap:10px}
+.km{border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden;box-shadow:0 2px 6px rgba(79,122,18,.07)}
+.km.done{border-color:var(--green)}
+.km.byem{opacity:.45}
+.km.dead{visibility:hidden;min-height:84px}
+.km-h{font-size:11px;color:var(--muted);padding:3px 9px;background:var(--panel2);border-bottom:1px solid var(--line2);display:flex;justify-content:space-between}
+.kp{display:flex;align-items:center;gap:6px;padding:5px 8px;min-height:34px}
+.kp+.kp{border-top:1px solid var(--line2)}
+.kp .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.kp .nm small{color:var(--muted);font-size:11px;margin-left:5px;font-weight:700}
+.kp.win{background:var(--greenbg)}
+.kp.win .nm{font-weight:800}
+.kp.lose .nm{color:var(--muted)}
+.kp.tbd .nm,.kp.bye .nm{color:#9aab88;font-style:italic;font-size:13px}
+.kp.prov .nm{color:#8a9a78;font-style:italic}
+.kp .sv{font-weight:800;min-width:22px;text-align:center;font-size:15px}
+.bblock+.bblock{margin-top:22px;padding-top:14px;border-top:1px dashed var(--line)}
+.btitle{margin:0 0 10px;font-size:14px;font-weight:800;color:var(--accent-d)}
+.grp{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:6px 0 -4px}
+.grp:first-child{margin-top:0}
+.km.phc{border-style:dashed;background:transparent}
+.km.phc .km-h{background:transparent}
+.km.byecard{border-style:dashed}
+.pend-note{font-size:12px;color:var(--muted);font-style:italic;text-align:center}
+.rc{display:none}
+.standcol{width:250px}
+.standlist{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.sl{display:flex;align-items:center;gap:8px;padding:6px 9px;font-size:15px}
+.sl+.sl{border-top:1px solid var(--line2)}
+.sl .sr{width:22px;text-align:right;font-weight:800;color:var(--accent-d)}
+.sl .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl .nm small{color:var(--muted);font-size:11px;font-weight:700;margin-left:5px}
+.sl .sw{font-size:12px;font-weight:800;color:var(--muted)}
+.sl.top1{background:#fdf3d0}.sl.top2{background:#eef1f4}.sl.top3{background:#f8e9dc}
+.sl.prov .nm{color:#8a9a78;font-style:italic}
+.hint{font-size:12px;color:var(--muted)}
+.km.kingt{border-color:var(--gold)}
+.km.kingt .km-h{background:#fdf3d0;color:#8a6a00;font-weight:800}
+.mv-u,.mv-d,.mv-k,.mv-s{width:14px;text-align:center;font-size:11px;flex:none}
+.mv-u{color:var(--green)}.mv-d{color:var(--red)}.mv-k{color:var(--gold);font-size:13px}.mv-s{color:var(--muted)}
+
+/* ---------- wachten ---------- */
+.wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:2.2vh;padding:4vh}
+.wait h1{color:var(--ink);font-size:4.4vh;margin:0 0 2vh}
+.wait .ball{width:6vh;height:6vh;margin:0 auto 3vh;animation:bounce 1.2s ease-in-out infinite}
+@keyframes bounce{50%{transform:translateY(-2.2vh)}}
+
+/* ---------- bediening (verschijnt bij muisbeweging) ---------- */
+#ctrl{position:absolute;right:2vw;bottom:6vh;background:rgba(255,255,255,.98);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px;width:400px;box-shadow:0 10px 40px rgba(29,43,14,.25);transition:opacity .3s;z-index:10}
+body.idle #ctrl{opacity:0;pointer-events:none}
+body.idle{cursor:none}
+#ctrl h4{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+#ctrl .row{display:flex;align-items:center;gap:8px;margin:8px 0}
+#ctrl label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#ctrl input[type=number]{width:64px;background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 6px}
+#ctrl select{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 6px}
+#ctrl button{white-space:nowrap;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:5px 10px;cursor:pointer;font-weight:700}
+#ctrl button:hover{background:var(--line2)}
+#ctrl .rl{max-height:150px;overflow:auto;border:1px solid var(--line2);border-radius:7px;padding:6px 8px}
+#ctrl .muted{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="stage"></div>
+<div id="bar"></div>
+<div id="foot"></div>
+<div id="ctrl"></div>
+
+<script>
+'use strict';
+const DISPLAY_KEY = 'tafeltennisTornooi.display';
+const SET_KEY = 'tafeltennisTornooi.overviewSettings';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let data = null, pages = [], idx = 0, started = performance.now(), paused = false, lastSig = '';
+let set = { secs: 20, matches: 'all', ko: true, skip: {} };
+try { Object.assign(set, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) {}
+const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(set)); } catch (e) {} };
+
+/* ---------- gegevens ontvangen ---------- */
+function receive(m) {
+  if (!m || m.type !== 'tt-display' || !Array.isArray(m.reeksen)) return;
+  if (data && m.updated && data.updated && m.updated < data.updated) return;
+  const sig = JSON.stringify(m.reeksen) + m.name;
+  data = m;
+  if (sig === lastSig) { renderFoot(); return; }
+  lastSig = sig;
+  buildPages(true);
+  renderCtrl();
+}
+window.addEventListener('message', e => receive(e.data));
+try { const bc = new BroadcastChannel('tafeltennis-overview'); bc.onmessage = e => receive(e.data); bc.postMessage({ type: 'tt-overview-ready' }); } catch (e) {}
+window.addEventListener('storage', e => { if (e.key === DISPLAY_KEY && e.newValue) { try { receive(JSON.parse(e.newValue)); } catch (x) {} } });
+function poll() { try { const v = localStorage.getItem(DISPLAY_KEY); if (v) receive(JSON.parse(v)); } catch (e) {} }
+try { if (window.opener) window.opener.postMessage({ type: 'tt-overview-ready' }, '*'); } catch (e) {}
+poll(); setInterval(poll, 3000);
+
+/* ---------- pagina's opbouwen ---------- */
+// Elke reeks krijgt één of meer pagina's met poules (zoveel als op het scherm passen) en eventueel een pagina met de eindtabel.
+function cardHTML(p, bestOf) {
+  const nextIdx = p.matches.findIndex(m => !m.done);
+  const rows = p.rows.map(r => `<tr class="${r.q ? 'q' : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.klass ? `<small>${esc(r.klass)}</small>` : ''}</td><td>${r.pl}</td><td>${r.w}</td><td>${r.l}</td><td>${r.sw}–${r.sl}</td><td class="pt">${r.pts}</td></tr>`).join('');
+  let ms = '';
+  if (set.matches !== 'none') {
+    const list = p.matches.map((m, i) => ({ m, i })).filter(({ m }) => set.matches === 'all' || !m.done);
+    ms = list.length ? `<div class="ml">${list.map(({ m, i }) => `<div class="mr ${m.done ? '' : 'open'} ${i === nextIdx ? 'next' : ''}">
+        <span class="id">${esc(m.id)}</span>
+        <span class="a ${m.done && m.wa ? 'w' : ''}">${esc(m.a)}</span>
+        <span class="sc">${m.done ? `${m.sa}–${m.sb}` : i === nextIdx ? '<span class="nxt">volgende</span>' : '–'}</span>
+        <span class="b ${m.done && !m.wa ? 'w' : ''}">${esc(m.b)}</span>
+        ${!m.done && m.ump ? `<span class="u">Scheidsrechter: ${esc(m.ump)}</span>` : ''}
+      </div>`).join('')}</div>` : '';
+  }
+  return `<div class="pc"><div class="pc-h"><span class="tag">${esc(p.letter)}</span><h3>Poule ${esc(p.letter)}</h3>
+    <span class="pr ${p.done ? 'ok' : ''}">${p.done ? 'Afgewerkt' : `${p.played}/${p.total} gespeeld`}</span></div>
+    <table class="st"><thead><tr><th>#</th><th class="nm">Speler</th><th title="Gespeeld">G</th><th title="Gewonnen">W</th><th title="Verloren">V</th><th>Sets</th><th title="Punten">Ptn</th></tr></thead><tbody>${rows}</tbody></table>${ms}</div>`;
+}
+function columnsFor(n) {
+  const w = $('#stage').clientWidth, min = Math.max(380, w / 4.2);
+  return Math.max(1, Math.min(n, Math.floor(w / min)));
+}
+function buildPages(keep) {
+  const cur = pages[idx], stage = $('#stage');
+  pages = [];
+  if (data) data.reeksen.forEach((rk, ri) => {
+    if (set.skip[rk.name]) return;
+    if (!rk.poules.length) return;
+    // poules verdelen over pagina's: opmeten hoeveel er op het scherm passen
+    const cols = columnsFor(rk.poules.length);
+    const meas = document.createElement('div');
+    meas.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${stage.clientWidth}px;padding:${getComputedStyle(stage).padding}`;
+    document.body.appendChild(meas);
+    const H = stage.clientHeight;
+    let chunk = [];
+    const html = list => `<div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${list.map(p => cardHTML(p, rk.bestOf)).join('')}</div>`;
+    const flush = () => { if (chunk.length) pages.push({ ri, kind: 'poules', poules: chunk.slice() }); chunk = []; };
+    rk.poules.forEach(p => {
+      chunk.push(p);
+      meas.innerHTML = html(chunk);
+      if (meas.offsetHeight > H && chunk.length > 1) { chunk.pop(); flush(); chunk.push(p); }
+    });
+    flush();
+    meas.remove();
+    const pp = pages.filter(x => x.ri === ri && x.kind === 'poules');
+    pp.forEach((x, k) => { x.n = k + 1; x.of = pp.length; x.cols = cols; });
+    if (set.ko && rk.ko) pages.push({ ri, kind: 'ko' });
+  });
+  if (keep && cur) {
+    const k = pages.findIndex(x => x.ri === cur.ri && x.kind === cur.kind && (x.n || 0) === (cur.n || 0));
+    if (k >= 0) { idx = k; show(false); return; }
+  }
+  idx = Math.min(idx, Math.max(0, pages.length - 1));
+  show(true);
+}
+
+/* ---------- tonen ---------- */
+function renderTop() {
+  const pg = pages[idx], rk = pg && data.reeksen[pg.ri];
+  const chips = data.reeksen.filter(r => !set.skip[r.name] && r.poules.length).map(r => `<span class="chip ${rk && r.name === rk.name ? 'on' : ''}">${esc(r.name)}</span>`).join('');
+  $('#top').innerHTML = `<span class="ball"></span>
+    <div style="min-width:0"><div class="tn">${esc(data.name)}</div><div class="rn">${rk ? esc(rk.name) : ''}</div></div>
+    <div class="pg">${!pg ? '' : pg.kind === 'ko' ? `<b>${esc(rk.ko.label)}</b>` : `<b>Poules</b>${pg.of > 1 ? ` · ${pg.n}/${pg.of}` : ''}`}</div>
+    <div class="chips">${chips}</div><div class="clock" id="clock"></div>`;
+  tick();
+}
+function renderFoot() {
+  if (!data) { $('#foot').innerHTML = ''; return; }
+  const d = new Date(data.updated || Date.now());
+  $('#foot').innerHTML = `<div class="dots">${pages.map((_, k) => `<span class="dot ${k === idx ? 'on' : ''}"></span>`).join('')}</div>
+    <span>${paused ? '⏸ gepauzeerd' : `elke ${set.secs} s een volgende pagina`}</span>
+    <span class="upd">Bijgewerkt om ${d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>`;
+}
+function show(animate) {
+  const stage = $('#stage');
+  if (!data) {
+    $('#top').innerHTML = ''; $('#foot').innerHTML = '';
+    stage.innerHTML = `<div class="wait"><div><div class="ball"></div><h1>Wachten op het tornooi…</h1>
+      Open dit scherm via de knop <b>Spelersscherm</b> in de tornooi-tool.<br>Zet <i>overview.html</i> in dezelfde map als de tool.</div></div>`;
+    return;
+  }
+  if (!pages.length) {
+    renderTop(); renderFoot();
+    stage.innerHTML = `<div class="wait"><div><h1>Nog niets te tonen</h1>Er zijn nog geen poules, of alle reeksen staan uit in de instellingen van dit scherm.</div></div>`;
+    return;
+  }
+  if (animate) started = performance.now();
+  const pg = pages[idx], rk = data.reeksen[pg.ri];
+  renderTop(); renderFoot();
+  if (pg.kind === 'poules') {
+    stage.innerHTML = `<div class="grid ${animate ? 'fade' : ''}" style="grid-template-columns:repeat(${pg.cols},minmax(0,1fr))">${pg.poules.map(p => cardHTML(p, rk.bestOf)).join('')}</div>`;
+  } else {
+    const ko = rk.ko, pd = ko.podium;
+    stage.innerHTML = `<div class="kowrap ${animate ? 'fade' : ''}">
+      <div class="kohead"><span class="lab">Eindtabel</span>${ko.provisional ? '<span class="prov">voorlopig · poules nog bezig</span>' : ''}
+        ${pd ? `<div class="podium"><span class="pod g"><i>1</i>${esc(pd.first)}</span>${pd.second ? `<span class="pod s"><i>2</i>${esc(pd.second)}</span>` : ''}${pd.third ? `<span class="pod b"><i>3</i>${esc(pd.third)}</span>` : ''}</div>` : ''}</div>
+      <div class="kofit"><div class="koscale">${ko.html}</div></div></div>`;
+    // eindtabel verkleinen of vergroten tot ze precies op het scherm past
+    const fit = stage.querySelector('.kofit'), sc = stage.querySelector('.koscale');
+    const head = stage.querySelector('.kohead').offsetHeight + 12;
+    const W = stage.clientWidth - 2 * parseFloat(getComputedStyle(stage).paddingLeft), H = stage.clientHeight - 2 * parseFloat(getComputedStyle(stage).paddingTop) - head;
+    const s = Math.min(W / sc.scrollWidth, H / sc.scrollHeight, 2.2);
+    sc.style.transform = `scale(${s})`;
+    fit.style.marginLeft = Math.max(0, (W - sc.scrollWidth * s) / 2) + 'px';
+  }
+}
+function go(d) { if (!pages.length) return; idx = (idx + d + pages.length) % pages.length; show(true); }
+
+/* ---------- klok en voortgang ---------- */
+let pauseAt = 0;
+function tick() { const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); }
+setInterval(tick, 10000);
+function frame(t) {
+  if (pages.length > 1 && !paused) {
+    const el = (t - started) / 1000, f = Math.min(1, el / set.secs);
+    $('#bar').style.width = (f * 100) + '%';
+    if (f >= 1) go(1);
+  } else if (pages.length <= 1) $('#bar').style.width = '0';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function togglePause() {
+  if (paused) { started += performance.now() - pauseAt; paused = false; } else { pauseAt = performance.now(); paused = true; }
+  renderFoot(); renderCtrl();
+}
+
+/* ---------- bediening ---------- */
+function renderCtrl() {
+  const rs = data ? data.reeksen.filter(r => r.poules.length) : [];
+  $('#ctrl').innerHTML = `<h4>Instellingen scherm <span class="muted">verdwijnt vanzelf</span></h4>
+    <div class="row"><button data-c="prev">◀</button><button data-c="pause">${paused ? '▶ Verder' : '⏸ Pauze'}</button><button data-c="next">▶</button><button data-c="fs" style="margin-left:auto">⛶ Volledig scherm</button></div>
+    <div class="row">Elke <input type="number" min="5" max="600" data-s="secs" value="${set.secs}"> seconden een volgende pagina</div>
+    <div class="row">Wedstrijden in de poules <select data-s="matches">
+      <option value="all" ${set.matches === 'all' ? 'selected' : ''}>alle</option>
+      <option value="open" ${set.matches === 'open' ? 'selected' : ''}>alleen nog te spelen</option>
+      <option value="none" ${set.matches === 'none' ? 'selected' : ''}>niet tonen</option></select></div>
+    <div class="row"><label><input type="checkbox" data-s="ko" ${set.ko ? 'checked' : ''}> Eindtabel tonen</label></div>
+    ${rs.length ? `<div class="muted" style="margin-top:8px">Reeksen in de rotatie</div><div class="rl">${rs.map(r => `<label><input type="checkbox" data-r="${esc(r.name)}" ${set.skip[r.name] ? '' : 'checked'}> ${esc(r.name)}</label>`).join('')}</div>` : ''}
+    <div class="muted" style="margin-top:8px">Toetsen: spatie = pauze, ← → = vorige/volgende, F = volledig scherm</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  const c = b.dataset.c;
+  if (c === 'prev') go(-1); else if (c === 'next') go(1); else if (c === 'pause') togglePause();
+  else if (c === 'fs') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.s) { const k = el.dataset.s; set[k] = el.type === 'checkbox' ? el.checked : k === 'secs' ? Math.max(5, parseInt(el.value, 10) || 20) : el.value; }
+  else if (el.dataset.r != null) set.skip[el.dataset.r] = !el.checked;
+  else return;
+  saveSet(); buildPages(true); renderCtrl();
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select')) return;
+  if (e.key === ' ') { e.preventDefault(); togglePause(); }
+  else if (e.key === 'ArrowRight') go(1);
+  else if (e.key === 'ArrowLeft') go(-1);
+  else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
+});
+let idleT = null;
+function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (!$('#ctrl').matches(':hover')) document.body.classList.add('idle'); else wake(); }, 3500); }
+document.addEventListener('mousemove', wake);
+let rz = null;
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => buildPages(true), 200); });
+
+document.body.classList.add('idle');
+renderCtrl();
+show(true);
+</script>
+</body>
+</html>
