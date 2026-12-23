@@ -1075,8 +1075,9 @@ function renderSetup() {
     <div class="hcpbox">
       <div class="hcp-l">Voorgift <span class="muted" style="font-weight:400">(optioneel, bv. voor de Masters)</span></div>
       <div class="row" style="align-items:center;gap:18px;margin-top:4px">
-        <label class="chk"><input type="checkbox" data-hcp="sporta" ${s.hcp === 'sporta' ? 'checked' : ''}> Sporta</label>
-        <label class="chk"><input type="checkbox" data-hcp="vttl" ${s.hcp === 'vttl' ? 'checked' : ''}> VTTL</label>
+        <label class="chk"><input type="radio" name="hcp" data-hcp="off" ${!hcpOn() ? 'checked' : ''}> Geen</label>
+        <label class="chk"><input type="radio" name="hcp" data-hcp="sporta" ${s.hcp === 'sporta' ? 'checked' : ''}> Sporta</label>
+        <label class="chk"><input type="radio" name="hcp" data-hcp="vttl" ${s.hcp === 'vttl' ? 'checked' : ''}> VTTL</label>
         ${s.hcp === 'vttl' ? `<label style="flex:none;width:170px">Punten per klassementstrap<input type="number" min="0.5" max="5" step="0.5" data-f="hcpPer" value="${s.hcpPer || 1}"></label>` : ''}
         ${hcpOn() ? `<label style="flex:none;width:110px">Maximum<input type="number" min="0" max="21" data-f="hcpMax" value="${s.hcpMax || ''}" placeholder="${s.hcp === 'sporta' ? '16' : 'geen'}"></label>` : ''}
       </div>
@@ -1502,7 +1503,7 @@ document.addEventListener('change', e => {
     if (['numPlayers', 'numPoules', 'method'].includes(f)) autoPoules();
     save(); requestRender();
   } else if (el.dataset.hcp) {
-    state.hcp = el.checked ? el.dataset.hcp : 'off';
+    if (el.checked) state.hcp = el.dataset.hcp;
     save(); requestRender();
   } else if (el.dataset.ump) {
     const [pi, mi] = el.dataset.ump.split(':').map(Number);
