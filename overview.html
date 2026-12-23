@@ -31,6 +31,7 @@ body{font-size:1.75vh;line-height:1.35}
 #foot .dot.on{background:var(--accent)}
 #foot .upd{margin-left:auto}
 #bar{position:absolute;left:0;bottom:4vh;height:.5vh;background:var(--accent);width:0}
+.fitnote{position:absolute;right:2.2vw;bottom:.8vh;font-size:1.3vh;color:var(--muted);font-style:italic}
 .fade{animation:fade .45s ease}
 @keyframes fade{from{opacity:0;transform:translateY(.6vh)}to{opacity:1;transform:none}}
 
@@ -182,12 +183,13 @@ poll(); setInterval(poll, 3000);
 
 /* ---------- pagina's opbouwen ---------- */
 // Elke reeks krijgt één of meer pagina's met poules (zoveel als op het scherm passen) en eventueel een pagina met de eindtabel.
-function cardHTML(p, bestOf) {
+function cardHTML(p, bestOf, mode) {
+  mode = mode || set.matches;
   const nextIdx = p.matches.findIndex(m => !m.done);
   const rows = p.rows.map(r => `<tr class="${r.q ? 'q' : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.klass ? `<small>${esc(r.klass)}</small>` : ''}</td><td>${r.pl}</td><td>${r.w}</td><td>${r.l}</td><td>${r.sw}–${r.sl}</td><td class="pt">${r.pts}</td></tr>`).join('');
   let ms = '';
-  if (set.matches !== 'none') {
-    const list = p.matches.map((m, i) => ({ m, i })).filter(({ m }) => set.matches === 'all' || !m.done);
+  if (mode !== 'none') {
+    const list = p.matches.map((m, i) => ({ m, i })).filter(({ m }) => mode === 'all' || !m.done);
     ms = list.length ? `<div class="ml">${list.map(({ m, i }) => `<div class="mr ${m.done ? '' : 'open'} ${i === nextIdx ? 'next' : ''}">
         <span class="id">${esc(m.id)}</span>
         <span class="a ${m.done && m.wa ? 'w' : ''}">${esc(m.a)}</span>
@@ -210,6 +212,7 @@ function buildPages(keep) {
   if (data) data.reeksen.forEach((rk, ri) => {
     if (set.skip[rk.name]) return;
     if (!rk.poules.length) return;
+    if (!rk.ko || !rk.ko.started) { pages.push(fitAll(rk, ri)); if (set.ko && rk.ko) pages.push({ ri, kind: 'ko' }); return; }
     // poules verdelen over pagina's: opmeten hoeveel er op het scherm passen
     const cols = columnsFor(rk.poules.length);
     const meas = document.createElement('div');
@@ -236,6 +239,34 @@ function buildPages(keep) {
   }
   idx = Math.min(idx, Math.max(0, pages.length - 1));
   show(true);
+}
+
+// Eindtabel nog niet begonnen: alle poules van de reeks samen op één scherm.
+// We zoeken het aantal kolommen waarbij de poules het grootst getoond kunnen worden.
+function fitAll(rk, ri) {
+  const stage = $('#stage'), cs = getComputedStyle(stage);
+  const W = stage.clientWidth - 2 * parseFloat(cs.paddingLeft), H = stage.clientHeight - 2 * parseFloat(cs.paddingTop);
+  const n = rk.poules.length;
+  const meas = document.createElement('div');
+  meas.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0';
+  document.body.appendChild(meas);
+  const tryMode = mode => {
+    let best = null;
+    for (let c = 1; c <= Math.min(n, 6); c++) {
+      const V = Math.max(W, c * 400);
+      meas.style.width = V + 'px';
+      meas.innerHTML = `<div class="grid" style="grid-template-columns:repeat(${c},minmax(0,1fr))">${rk.poules.map(p => cardHTML(p, rk.bestOf, mode)).join('')}</div>`;
+      const h = meas.offsetHeight, s = Math.min(1, W / V, H / h);
+      if (!best || s > best.s + 0.001) best = { c, V, s, mode };
+    }
+    return best;
+  };
+  // te klein om te lezen? dan eerst alleen de nog te spelen wedstrijden, daarna zonder wedstrijden
+  const modes = set.matches === 'all' ? ['all', 'open', 'none'] : set.matches === 'open' ? ['open', 'none'] : ['none'];
+  let fit = null;
+  for (const m of modes) { const f = tryMode(m); if (!fit || f.s > fit.s) fit = f; if (f.s >= 0.62) { fit = f; break; } }
+  meas.remove();
+  return { ri, kind: 'poules', fit, poules: rk.poules, n: 1, of: 1, cols: fit.c };
 }
 
 /* ---------- tonen ---------- */
@@ -271,7 +302,12 @@ function show(animate) {
   if (animate) started = performance.now();
   const pg = pages[idx], rk = data.reeksen[pg.ri];
   renderTop(); renderFoot();
-  if (pg.kind === 'poules') {
+  if (pg.kind === 'poules' && pg.fit) {
+    const f = pg.fit, cs = getComputedStyle(stage), W = stage.clientWidth - 2 * parseFloat(cs.paddingLeft);
+    const note = f.mode !== set.matches ? `<div class="fitnote">${f.mode === 'open' ? 'Alleen de nog te spelen wedstrijden worden getoond' : 'Wedstrijden worden niet getoond'} zodat alle poules op het scherm passen</div>` : '';
+    stage.innerHTML = `<div class="${animate ? 'fade' : ''}" style="margin-left:${Math.max(0, (W - f.V * f.s) / 2)}px"><div style="width:${f.V}px;transform:scale(${f.s});transform-origin:top left">
+      <div class="grid" style="grid-template-columns:repeat(${f.c},minmax(0,1fr))">${pg.poules.map(p => cardHTML(p, rk.bestOf, f.mode)).join('')}</div></div></div>${note}`;
+  } else if (pg.kind === 'poules') {
     stage.innerHTML = `<div class="grid ${animate ? 'fade' : ''}" style="grid-template-columns:repeat(${pg.cols},minmax(0,1fr))">${pg.poules.map(p => cardHTML(p, rk.bestOf)).join('')}</div>`;
   } else {
     const ko = rk.ko, pd = ko.podium;

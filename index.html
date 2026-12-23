@@ -394,6 +394,7 @@ function displayModel() {
           label: k.mode === 'swiss' ? 'Zwitsers systeem' : k.mode === 'king' ? 'King of the court' : k.mode === 'full' ? 'Knock-out met plaatsingswedstrijden' : 'Rechtstreekse uitschakeling',
           html: k.mode === 'swiss' ? swissBoard(true) : k.mode === 'king' ? kingBoard(true) : bracketsHTML(true),
           provisional: !state.poules.every(pouleDone),
+          started: koHasResults(),
           podium: pd ? { first: pname(pd.ch), second: pd.sec ? pname(pd.sec) : '', third: pd.thirds.map(pname).join(' & ') } : null
         };
       }
